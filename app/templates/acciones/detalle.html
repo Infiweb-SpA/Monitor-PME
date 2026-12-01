@@ -1,6 +1,19 @@
 {% extends "layouts/base.html" %}
 {% block title %}Detalle Acción - EduGest{% endblock %}
 {% block content %}
+<!-- Popup de información -->
+<div id="info-popup" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-lg mx-4">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-bold text-indigo-700" id="info-popup-titulo">Información</h3>
+            <button onclick="cerrarInfoPopup()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+        </div>
+        <div id="info-popup-contenido" class="text-base text-gray-800 leading-relaxed space-y-2"></div>
+        <div class="flex justify-end mt-6">
+            <button onclick="cerrarInfoPopup()" class="px-6 py-2.5 bg-indigo-600 text-white rounded-lg text-base font-medium hover:bg-indigo-700">Cerrar</button>
+        </div>
+    </div>
+</div>
 <div class="p-8">
     {% set es_nuevo = definiciones|length > 0 %}
 
@@ -13,47 +26,47 @@
 
     <!-- KPIs resumen -->
     <div class="mb-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
-            <p class="text-xs text-gray-500 uppercase tracking-wider">Alumnos</p>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4" title="Cantidad de alumnos participantes en esta acción.">
+            <p class="text-xs text-gray-500 uppercase tracking-wider flex items-center gap-1">Alumnos <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
             <p class="text-xl font-bold text-gray-900">{{ alumnos|length }}</p>
         </div>
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
-            <p class="text-xs text-gray-500 uppercase tracking-wider">Horas totales</p>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4" title="Total de horas de participación registradas por todos los alumnos en esta acción.">
+            <p class="text-xs text-gray-500 uppercase tracking-wider flex items-center gap-1">Horas totales <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
             <p class="text-xl font-bold text-gray-900">{{ '%.1f'|format(alumnos|sum(attribute='horas')) }}</p>
         </div>
         {% if indicador and indicador.iea is not none %}
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
-            <p class="text-xs text-gray-500 uppercase tracking-wider">IEA</p>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4" title="IEA (Indice de Eficiencia de Accion): Mide que tan eficiente fue la accion considerando el gasto ejecutado, las horas invertidas y el impacto en el rendimiento y asistencia. Escala de 0 a 5. Mayor es mejor.">
+            <p class="text-xs text-gray-500 uppercase tracking-wider flex items-center gap-1">IEA <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
             <p class="text-xl font-bold text-amber-600">{{ indicador.iea }}</p>
         </div>
         {% endif %}
         {% if es_nuevo and indicador and indicador.ipa is not none %}
-        <div class="bg-white rounded-xl border border-indigo-200 shadow-sm px-5 py-4">
-            <p class="text-xs text-indigo-500 uppercase tracking-wider">IPA</p>
+        <div class="bg-white rounded-xl border border-indigo-200 shadow-sm px-5 py-4" title="IPA (Indice de Progreso de la Accion): Promedio ponderado del progreso de los alumnos hacia la meta definida en los indicadores. Se calcula como (valor actual - linea base) / (meta - linea base) * 100. Mayor es mejor.">
+            <p class="text-xs text-indigo-500 uppercase tracking-wider flex items-center gap-1">IPA <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
             <p class="text-xl font-bold text-indigo-700">{{ indicador.ipa }}%</p>
         </div>
         {% endif %}
         {% if es_nuevo and indicador and indicador.progreso_promedio is not none %}
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
-            <p class="text-xs text-gray-500 uppercase tracking-wider">Progreso Prom.</p>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4" title="Progreso Promedio: Promedio del progreso de todos los alumnos hacia la meta del indicador. Indica que tan cerca esta el grupo en promedio de alcanzar la meta.">
+            <p class="text-xs text-gray-500 uppercase tracking-wider flex items-center gap-1">Progreso Prom. <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
             <p class="text-xl font-bold text-gray-900">{{ indicador.progreso_promedio }}%</p>
         </div>
         {% endif %}
         {% if es_nuevo and indicador and indicador.porcentaje_mejora is not none %}
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
-            <p class="text-xs text-gray-500 uppercase tracking-wider">Mejoraron</p>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4" title="Mejoraron: Porcentaje de alumnos que mostraron mejora (delta positivo) en sus resultados respecto a la linea base.">
+            <p class="text-xs text-gray-500 uppercase tracking-wider flex items-center gap-1">Mejoraron <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
             <p class="text-xl font-bold text-green-600">{{ indicador.porcentaje_mejora }}%</p>
         </div>
         {% endif %}
         {% if es_nuevo and indicador and indicador.porcentaje_meta_alcanzada is not none %}
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
-            <p class="text-xs text-gray-500 uppercase tracking-wider">Meta Alcanzada</p>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4" title="Meta Alcanzada: Porcentaje de alumnos que alcanzaron o superaron la meta definida para el indicador.">
+            <p class="text-xs text-gray-500 uppercase tracking-wider flex items-center gap-1">Meta Alcanzada <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
             <p class="text-xl font-bold text-indigo-600">{{ indicador.porcentaje_meta_alcanzada }}%</p>
         </div>
         {% endif %}
         {% if es_nuevo and indicador and indicador.porcentaje_retroceso is not none %}
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
-            <p class="text-xs text-gray-500 uppercase tracking-wider">Retroceso</p>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4" title="Retroceso: Porcentaje de alumnos cuyos resultados empeoraron (delta negativo) respecto a la linea base.">
+            <p class="text-xs text-gray-500 uppercase tracking-wider flex items-center gap-1">Retroceso <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
             <p class="text-xl font-bold text-red-600">{{ indicador.porcentaje_retroceso }}%</p>
         </div>
         {% endif %}
@@ -126,6 +139,13 @@
                                 ${{ "{:,.0f}".format(accion.presupuesto_ejecutado) }}
                             </span>
                         </div>
+                        <form action="{{ url_for('acciones.actualizar_presupuesto', accion_id=accion.id) }}" method="POST" class="mt-2 flex items-center gap-2">
+                            <input type="number" step="0.01" name="presupuesto_ejecutado" value="{{ accion.presupuesto_ejecutado }}" required
+                                   class="w-32 px-2 py-1 border border-gray-300 rounded text-sm">
+                            <button type="submit" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded transition">
+                                <i class="fas fa-save"></i> Actualizar
+                            </button>
+                        </form>
                         <div class="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
                             <div class="h-full {% if pje > 100 %}bg-red-500{% elif pje > 85 %}bg-yellow-500{% else %}bg-green-500{% endif %} rounded-full"
                                  style="width: {{ [pje, 100]|min }}%"></div>
@@ -310,13 +330,13 @@
             <table class="w-full text-sm">
                 <thead>
                     <tr class="border-b border-gray-200 text-left text-gray-500 bg-gray-50">
-                        <th class="p-3 font-medium">Nombre</th>
-                        <th class="p-3 font-medium">Tipo</th>
-                        <th class="p-3 font-medium">Unidad</th>
-                        <th class="p-3 font-medium">Dirección</th>
-                        <th class="p-3 font-medium">Línea Base</th>
-                        <th class="p-3 font-medium">Meta</th>
-                        <th class="p-3 font-medium">Peso</th>
+                        <th class="p-3 font-medium" title="Nombre del indicador de evaluacion definido en F-1.">Nombre <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                        <th class="p-3 font-medium" title="Tipo de indicador: NOTA, ASISTENCIA, HABILIDAD, COMPETENCIA, etc.">Tipo <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                        <th class="p-3 font-medium" title="Unidad de medida del indicador (ej: %, puntos, escala 1-7).">Unidad <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                        <th class="p-3 font-medium" title="Direccion del indicador: Mayor es mejor (aumentar el valor) o Menor es mejor (reducir el valor).">Dirección <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                        <th class="p-3 font-medium" title="Valor inicial (linea base) del indicador antes de la intervencion.">Línea Base <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                        <th class="p-3 font-medium" title="Valor objetivo (meta) que se espera alcanzar con la accion.">Meta <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                        <th class="p-3 font-medium" title="Peso del indicador en el calculo del IPA (Indice de Progreso de la Accion).">Peso <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -379,12 +399,12 @@
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="border-b border-gray-200 text-left text-gray-500 bg-gray-50">
-                            <th class="p-3 font-medium">Alumno</th>
-                            <th class="p-3 font-medium">Horas</th>
-                            <th class="p-3 font-medium">Línea Base</th>
-                            <th class="p-3 font-medium">Valor Actual</th>
-                            <th class="p-3 font-medium">Progreso</th>
-                            <th class="p-3 font-medium">Estado</th>
+                            <th class="p-3 font-medium" title="Nombre del alumno participante.">Alumno <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Horas totales de participacion del alumno en esta accion, con desglose por periodo.">Horas <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Valor inicial (linea base) del indicador para este alumno.">Línea Base <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Ultimo valor medido del indicador para este alumno.">Valor Actual <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Progreso del alumno hacia la meta: (valor actual - linea base) / (meta - linea base) * 100.">Progreso <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Estado del alumno respecto a la meta: META_ALCANZADA, EN_PROGRESO, ESTABLE, RETROCESO o SIN_DATOS.">Estado <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
                         </tr>
                     </thead>
                     <tbody id="impacto-tbody">
@@ -393,7 +413,7 @@
                         {% set ind = alumno.indicadores | selectattr('indicador_id', 'equalto', ind_default_id) | list | first %}
                         <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
                             <td class="p-3"><p class="font-medium text-gray-900">{{ alumno.nombre }}</p><p class="text-xs text-gray-400">{{ alumno.curso }}</p></td>
-                            <td class="p-3 font-semibold">{{ alumno.horas }}</td>
+                            <td class="p-3 font-semibold">{{ alumno.horas }}{% if alumno.horas_por_periodo %}<br><span class="text-xs text-gray-400 font-normal">{% for per, hrs in alumno.horas_por_periodo.items() %}{{ per }}: {{ hrs }}h{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}</td>
                             {% if ind %}
                             <td class="p-3 text-gray-600">{{ ind.linea_base if ind.linea_base is not none else 'N/A' }}</td>
                             <td class="p-3 text-gray-600">{{ ind.valor_actual if ind.valor_actual is not none else 'N/A' }}{% if ind.unidad %} <span class="text-xs text-gray-400">{{ ind.unidad }}</span>{% endif %}</td>
@@ -422,17 +442,20 @@
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="border-b border-gray-200 text-left text-gray-500 bg-gray-50">
-                            <th class="p-3 font-medium">Alumno</th><th class="p-3 font-medium">Horas</th>
-                            <th class="p-3 font-medium">Nota Inicial</th><th class="p-3 font-medium">Nota Actual</th>
-                            <th class="p-3 font-medium">Mejora</th><th class="p-3 font-medium">Asistencia</th>
-                            <th class="p-3 font-medium">Clasificación</th>
+                            <th class="p-3 font-medium" title="Nombre del alumno participante.">Alumno <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Horas totales de participacion del alumno.">Horas <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Nota del alumno en el periodo mas antiguo.">Nota Inicial <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Nota del alumno en el periodo mas reciente.">Nota Actual <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Diferencia entre nota actual e inicial.">Mejora <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Porcentaje de asistencia actual del alumno.">Asistencia <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
+                            <th class="p-3 font-medium" title="Clasificacion del alumno segun su mejora: Mejora alta, Mejora leve, Estable, Retroceso o Sin datos.">Clasificación <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for alumno in alumnos %}
                         <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
                             <td class="p-3"><p class="font-medium text-gray-900">{{ alumno.nombre }}</p><p class="text-xs text-gray-400">{{ alumno.curso }}</p></td>
-                            <td class="p-3 font-semibold">{{ alumno.horas }}</td>
+                            <td class="p-3 font-semibold">{{ alumno.horas }}{% if alumno.horas_por_periodo %}<br><span class="text-xs text-gray-400 font-normal">{% for per, hrs in alumno.horas_por_periodo.items() %}{{ per }}: {{ hrs }}h{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}</td>
                             <td class="p-3 text-gray-600">{{ alumno.nota_inicial if alumno.nota_inicial is not none else 'N/A' }}</td>
                             <td class="p-3 text-gray-600">{{ alumno.nota_actual if alumno.nota_actual is not none else 'N/A' }}</td>
                             <td class="p-3 font-semibold {% if alumno.delta is none %}text-gray-400{% elif alumno.delta > 0 %}text-green-600{% elif alumno.delta < 0 %}text-red-600{% else %}text-gray-500{% endif %}">
@@ -731,6 +754,31 @@ document.addEventListener("DOMContentLoaded", function() {
         });
         {% endif %}
     }
+});
+
+// Popup de informacion
+function mostrarInfoPopup(titulo, contenido) {
+    document.getElementById('info-popup-titulo').textContent = titulo;
+    document.getElementById('info-popup-contenido').innerHTML = contenido.replace(/\\n/g, '<br>');
+    document.getElementById('info-popup').classList.remove('hidden');
+}
+function cerrarInfoPopup() {
+    document.getElementById('info-popup').classList.add('hidden');
+}
+
+// Convertir title attributes a popups al cargar la pagina
+document.addEventListener('DOMContentLoaded', function() {
+    var els = document.querySelectorAll('[title]');
+    els.forEach(function(el) {
+        var txt = el.getAttribute('title');
+        el.removeAttribute('title');
+        el.style.cursor = 'pointer';
+        el.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            mostrarInfoPopup('Informacion', txt);
+        });
+    });
 });
 </script>
 {% endblock %}

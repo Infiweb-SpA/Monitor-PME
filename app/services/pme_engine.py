@@ -192,6 +192,20 @@ def _horas_por_estudiante(accion_id, periodo=None):
     return horas
 
 
+def _horas_por_estudiante_por_periodo(accion_id):
+    """Devuelve un dict {estudiante_id: {periodo: horas}} con el desglose
+    de horas por período para cada alumno participante."""
+    parts = ParticipacionAccion.query.filter_by(accion_id=accion_id).all()
+    resultado = {}
+    for p in parts:
+        periodo = p.periodo or "Sin período"
+        if p.estudiante_id not in resultado:
+            resultado[p.estudiante_id] = {}
+        resultado[p.estudiante_id][periodo] = \
+            resultado[p.estudiante_id].get(periodo, 0) + p.horas_asistencia
+    return resultado
+
+
 # ============================================================
 # ORQUESTADOR PRINCIPAL
 # ============================================================
@@ -559,6 +573,7 @@ def obtener_impacto_individual(accion_id):
         return []
 
     horas_por_est = _horas_por_estudiante(accion_id)
+    horas_por_periodo = _horas_por_estudiante_por_periodo(accion_id)
     resultado = []
 
     for est_id, horas in horas_por_est.items():
@@ -604,6 +619,7 @@ def obtener_impacto_individual(accion_id):
             "id": estudiante.id, "nombre": estudiante.nombre_completo,
             "curso": estudiante.curso.nombre if estudiante.curso else "N/A",
             "horas": horas,
+            "horas_por_periodo": horas_por_periodo.get(est_id, {}),
             "nota_inicial": round(nota_inicial, 2) if nota_inicial is not None else None,
             "nota_actual": round(nota_actual, 2) if nota_actual is not None else None,
             "delta": delta,
@@ -632,6 +648,7 @@ def obtener_impacto_individual_nuevo(accion_id):
         return []
 
     horas_por_est = _horas_por_estudiante(accion_id)
+    horas_por_periodo = _horas_por_estudiante_por_periodo(accion_id)
     resultado = []
 
     for est_id, horas in horas_por_est.items():
@@ -686,6 +703,7 @@ def obtener_impacto_individual_nuevo(accion_id):
             "nombre": estudiante.nombre_completo,
             "curso": estudiante.curso.nombre if estudiante.curso else "N/A",
             "horas": horas,
+            "horas_por_periodo": horas_por_periodo.get(est_id, {}),
             "indicadores": indicadores_data,
             "progreso_promedio": prog_promedio,
             "estado_grupal": estado_grupal,

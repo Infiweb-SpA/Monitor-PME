@@ -392,20 +392,30 @@ def cargar_sige():
 def cargar_participacion():
     """Carga de múltiples estudiantes en una acción PME (F-4) y disparo del motor."""
     estudiante_ids = request.form.getlist("estudiantes[]")
+    horas_list = request.form.getlist("horas[]")
     accion_id = request.form.get("accion_id")
-    horas = request.form.get("horas_asistencia", 0.0)
+    horas_default = request.form.get("horas_asistencia", 1.0)
     periodo = request.form.get("periodo")
 
     if not estudiante_ids or not accion_id or not periodo:
         flash("Debe seleccionar al menos un estudiante, una acción y un período", "error")
         return redirect(url_for("ingesta.index"))
 
-    for est_id in estudiante_ids:
+    # Usar horas por estudiante si se proporcionaron, sino usar el valor por defecto
+    for i, est_id in enumerate(estudiante_ids):
+        if i < len(horas_list) and horas_list[i]:
+            try:
+                horas = float(horas_list[i])
+            except (ValueError, TypeError):
+                horas = float(horas_default)
+        else:
+            horas = float(horas_default)
+
         participacion = ParticipacionAccion(
             estudiante_id=int(est_id),
             accion_id=int(accion_id),
             periodo=periodo,
-            horas_asistencia=float(horas)
+            horas_asistencia=horas
         )
         db.session.add(participacion)
 
@@ -417,11 +427,10 @@ def cargar_participacion():
     if indicador:
         if len(meses) > 1:
             flash(f"Semestre {periodo} desglosado en {len(meses)} meses ({meses[0]} a {meses[-1]}): "
-                  f"las {horas} hrs de cada uno de los {len(estudiante_ids)} alumnos se repartieron "
-                  f"en partes iguales entre los meses. Semáforo: {indicador.estado_semaforo}", "info")
+                  f"participación registrada para {len(estudiante_ids)} alumnos. Semáforo: {indicador.estado_semaforo}", "info")
         else:
-            flash(f"Motor actualizado para el periodo {periodo}. {len(estudiante_ids)} alumnos cargados "
-                  f"({horas} hrs c/u). Semáforo: {indicador.estado_semaforo}", "info")
+            flash(f"Motor actualizado para el periodo {periodo}. {len(estudiante_ids)} alumnos cargados. "
+                  f"Semáforo: {indicador.estado_semaforo}", "info")
     else:
         if len(meses) > 1:
             flash(f"Participación guardada para el semestre {periodo}, pero no hay datos de "
@@ -558,6 +567,53 @@ def api_eliminar_nota(nota_id):
     db.session.delete(reg)
     db.session.commit()
     return jsonify({"success": True})
+
+
+@ingesta_bp.route("/api/estudiantes_con_mediciones")
+@login_required
+def api_estudiantes_con_mediciones():
+    """Devuelve los estudiantes que tienen mediciones de indicadores
+    registradas para una acción PME dada y un período específico (JSON)."""
+    accion_id = request.args.get("accion_id")
+    periodo = request.args.get("periodo")
+    if not accion_id:
+        return jsonify({"error": "accion_id requerido"}), 400
+    try:
+        aid = int(accion_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "accion_id inválido"}), 400
+
+    defs = DefinicionIndicador.query.filter_by(accion_id=aid, activo=True).all()
+    ind_ids = [d.id for d in defs]
+
+    if not ind_ids:
+        return jsonify({"estudiantes": []})
+
+    # Filtrar por período si se proporciona
+    query = db.session.query(MedicionIndicador.estudiante_id).filter(
+        MedicionIndicador.indicador_def_id.in_(ind_ids)
+    )
+    if periodo:
+        query = query.filter(MedicionIndicador.periodo == periodo)
+
+    est_ids = query.distinct().all()
+    est_ids = [e[0] for e in est_ids]
+
+    estudiantes = Estudiante.query.filter(
+        Estudiante.id.in_(est_ids),
+        Estudiante.activo == True
+    ).order_by(Estudiante.nombre, Estudiante.apellido).all()
+
+    resultado = []
+    for est in estudiantes:
+        resultado.append({
+            "id": est.id,
+            "nombre": est.nombre_completo,
+            "curso": est.curso.nombre,
+            "curso_id": est.curso_id,
+        })
+
+    return jsonify({"estudiantes": resultado})
 
 
 # --- Mediciones de Indicadores: carga y guardado masivo por período ---

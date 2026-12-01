@@ -150,6 +150,30 @@ def cambiar_estado(accion_id):
     return redirect(url_for("acciones.detalle", accion_id=accion_id))
 
 
+@acciones_bp.route("/actualizar_presupuesto/<int:accion_id>", methods=["POST"])
+@login_required
+def actualizar_presupuesto(accion_id):
+    """Actualiza el presupuesto ejecutado de una acción (usado desde la vista de detalle)."""
+    accion = AccionPME.query.get_or_404(accion_id)
+    nuevo = request.form.get("presupuesto_ejecutado")
+    if nuevo is None or nuevo.strip() == "":
+        flash("El presupuesto gastado es obligatorio.", "error")
+        return redirect(url_for("acciones.detalle", accion_id=accion_id))
+    try:
+        valor = float(nuevo)
+    except (ValueError, TypeError):
+        flash("El presupuesto gastado debe ser un número válido.", "error")
+        return redirect(url_for("acciones.detalle", accion_id=accion_id))
+    if valor < 0:
+        flash("El presupuesto gastado no puede ser negativo.", "error")
+        return redirect(url_for("acciones.detalle", accion_id=accion_id))
+    anterior = accion.presupuesto_ejecutado
+    accion.presupuesto_ejecutado = valor
+    db.session.commit()
+    flash(f"Presupuesto gastado actualizado: ${anterior:,.0f} → ${valor:,.0f}", "success")
+    return redirect(url_for("acciones.detalle", accion_id=accion_id))
+
+
 @acciones_bp.route("/nueva", methods=["GET", "POST"])
 @login_required
 def nueva_accion():
