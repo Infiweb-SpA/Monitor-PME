@@ -1,0 +1,310 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Listado de Notas por Curso - EduGest PME{% endblock %}
+
+{% block content %}
+<div class="p-8">
+    <div class="mb-8 flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-indigo-700">Listado de Notas por Curso</h1>
+            <p class="text-sm text-gray-500 mt-1">Visualice y edite las notas de los estudiantes por asignatura y período.</p>
+        </div>
+        <a href="{{ url_for('ingesta.index') }}" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 flex items-center gap-2">
+            <i class="fas fa-arrow-left"></i> Volver a Ingesta
+        </a>
+    </div>
+
+    <!-- Selector de Curso -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-6">
+        <div class="grid grid-cols-3 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5">Curso</label>
+                <select id="curso-select" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                    <option value="">Seleccione un curso...</option>
+                    {% for c in cursos %}
+                    <option value="{{ c.id }}">{{ c.nombre }} - {{ c.nivel }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5">Asignatura (filtro)</label>
+                <select id="asignatura-filtro" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                    <option value="">Todas las asignaturas</option>
+                    {% for a in asignaturas %}
+                    <option value="{{ a }}">{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button onclick="cargarNotas()" class="px-6 py-2.5 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 flex items-center gap-2">
+                    <i class="fas fa-search"></i> Cargar Notas
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor de resultados -->
+    <div id="resultados-container" class="hidden">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900" id="titulo-curso">Notas del curso</h3>
+                <button onclick="abrirModalNuevo()" class="px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 flex items-center gap-2">
+                    <i class="fas fa-plus"></i> Agregar Nota
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-medium text-gray-600">Estudiante</th>
+                            <th class="px-4 py-3 text-left font-medium text-gray-600">Asignatura</th>
+                            <th class="px-4 py-3 text-center font-medium text-gray-600">Período</th>
+                            <th class="px-4 py-3 text-center font-medium text-gray-600">Nota</th>
+                            <th class="px-4 py-3 text-center font-medium text-gray-600">Asistencia %</th>
+                            <th class="px-4 py-3 text-center font-medium text-gray-600">Grupo</th>
+                            <th class="px-4 py-3 text-center font-medium text-gray-600">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-notas-body" class="divide-y divide-gray-100">
+                    </tbody>
+                </table>
+            </div>
+            <div id="sin-notas" class="hidden p-8 text-center text-gray-400">
+                <i class="fas fa-inbox text-3xl mb-2"></i>
+                <p>No se encontraron registros de notas para este curso.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para agregar/editar nota -->
+    <div id="modal-nota" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-lg mx-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-gray-900" id="modal-titulo">Agregar Nota</h3>
+                <button onclick="cerrarModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="form-nota" class="space-y-4">
+                <input type="hidden" id="nota-id" name="id">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5">Estudiante</label>
+                    <select id="modal-estudiante" name="estudiante_id" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                        <option value="">Seleccione estudiante...</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Asignatura</label>
+                        <input type="text" id="modal-asignatura" name="asignatura" required placeholder="Ej: Matemáticas" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Período</label>
+                        <select id="modal-periodo" name="periodo" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                            <option value="">Seleccione período...</option>
+                            {% for m in meses %}
+                            <option value="{{ m }}">{{ m }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Nota (Promedio)</label>
+                        <input type="number" step="0.1" id="modal-nota-val" name="promedio_notas" required min="1" max="7" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">% Asistencia</label>
+                        <input type="number" step="0.1" id="modal-asistencia" name="porcentaje_asistencia" required min="0" max="100" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5">Grupo</label>
+                    <select id="modal-grupo" name="grupo" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                        <option value="Intervenido">Intervenido</option>
+                        <option value="Control">Control</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5">Bitácora / Competencia (opcional)</label>
+                    <textarea id="modal-bitacora" name="bitacora" rows="2" placeholder="Notas adicionales..." class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm"></textarea>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="cerrarModal()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200">Cancelar</button>
+                    <button type="submit" class="px-6 py-2.5 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 flex items-center gap-2">
+                        <i class="fas fa-save"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    var estudiantesActuales = [];
+
+    function cargarNotas() {
+        var cursoId = document.getElementById('curso-select').value;
+        var asigFiltro = document.getElementById('asignatura-filtro').value;
+        if (!cursoId) {
+            alert('Seleccione un curso.');
+            return;
+        }
+        fetch('/ingesta/api/notas_curso?curso_id=' + encodeURIComponent(cursoId))
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                estudiantesActuales = data;
+                var cursoSel = document.getElementById('curso-select');
+                var cursoNombre = cursoSel.options[cursoSel.selectedIndex].text;
+                document.getElementById('titulo-curso').textContent = 'Notas - ' + cursoNombre;
+                document.getElementById('resultados-container').classList.remove('hidden');
+
+                var tbody = document.getElementById('tabla-notas-body');
+                tbody.innerHTML = '';
+                var hayNotas = false;
+
+                data.forEach(function(est) {
+                    var asignaturas = Object.keys(est.notas_por_asignatura);
+                    if (asigFiltro) {
+                        asignaturas = asignaturas.filter(function(a) { return a === asigFiltro; });
+                    }
+
+                    if (asignaturas.length === 0) {
+                        // Estudiante sin notas: mostrar fila vacía
+                        var tr = document.createElement('tr');
+                        tr.className = 'hover:bg-gray-50';
+                        tr.innerHTML =
+                            '<td class="px-4 py-3 font-medium text-gray-900">' + est.nombre + '</td>' +
+                            '<td class="px-4 py-3 text-gray-500 italic" colspan="6">Sin registros de notas</td>';
+                        tbody.appendChild(tr);
+                        return;
+                    }
+
+                    asignaturas.forEach(function(asig) {
+                        var notas = est.notas_por_asignatura[asig];
+                        notas.forEach(function(n) {
+                            hayNotas = true;
+                            var tr = document.createElement('tr');
+                            tr.className = 'hover:bg-gray-50';
+                            tr.innerHTML =
+                                '<td class="px-4 py-3 font-medium text-gray-900">' + est.nombre + '</td>' +
+                                '<td class="px-4 py-3 text-gray-700">' + asig + '</td>' +
+                                '<td class="px-4 py-3 text-center text-gray-600">' + n.periodo + '</td>' +
+                                '<td class="px-4 py-3 text-center font-semibold text-gray-900">' + n.promedio_notas + '</td>' +
+                                '<td class="px-4 py-3 text-center text-gray-600">' + n.porcentaje_asistencia + '%</td>' +
+                                '<td class="px-4 py-3 text-center text-gray-600">' + n.grupo + '</td>' +
+                                '<td class="px-4 py-3 text-center">' +
+                                    '<button onclick="editarNota(' + n.id + ', ' + est.id + ', \'' + asig.replace(/'/g, "\\'") + '\', \'' + n.periodo + '\', ' + n.promedio_notas + ', ' + n.porcentaje_asistencia + ', \'' + n.grupo + '\', ' + JSON.stringify(n.bitacora || '') + ')" class="text-indigo-600 hover:text-indigo-800 mr-3" title="Editar">' +
+                                        '<i class="fas fa-edit"></i>' +
+                                    '</button>' +
+                                    '<button onclick="eliminarNota(' + n.id + ')" class="text-red-500 hover:text-red-700" title="Eliminar">' +
+                                        '<i class="fas fa-trash"></i>' +
+                                    '</button>' +
+                                '</td>';
+                            tbody.appendChild(tr);
+                        });
+                    });
+                });
+
+                if (!hayNotas && data.length > 0) {
+                    document.getElementById('sin-notas').classList.remove('hidden');
+                } else {
+                    document.getElementById('sin-notas').classList.add('hidden');
+                }
+            })
+            .catch(function(err) {
+                console.error(err);
+                alert('Error al cargar las notas.');
+            });
+    }
+
+    function abrirModalNuevo() {
+        document.getElementById('modal-titulo').textContent = 'Agregar Nota';
+        document.getElementById('nota-id').value = '';
+        document.getElementById('modal-nota-val').value = '';
+        document.getElementById('modal-asistencia').value = '';
+        document.getElementById('modal-bitacora').value = '';
+        document.getElementById('modal-asignatura').value = '';
+        document.getElementById('modal-grupo').value = 'Intervenido';
+
+        // Poblar select de estudiantes
+        var sel = document.getElementById('modal-estudiante');
+        sel.innerHTML = '<option value="">Seleccione estudiante...</option>';
+        estudiantesActuales.forEach(function(est) {
+            var o = document.createElement('option');
+            o.value = est.id;
+            o.textContent = est.nombre;
+            sel.appendChild(o);
+        });
+
+        document.getElementById('modal-nota').classList.remove('hidden');
+    }
+
+    function editarNota(id, estId, asig, periodo, nota, asistencia, grupo, bitacora) {
+        document.getElementById('modal-titulo').textContent = 'Editar Nota';
+        document.getElementById('nota-id').value = id;
+        document.getElementById('modal-nota-val').value = nota;
+        document.getElementById('modal-asistencia').value = asistencia;
+        document.getElementById('modal-bitacora').value = bitacora || '';
+        document.getElementById('modal-asignatura').value = asig;
+        document.getElementById('modal-periodo').value = periodo;
+        document.getElementById('modal-grupo').value = grupo;
+
+        var sel = document.getElementById('modal-estudiante');
+        sel.innerHTML = '<option value="">Seleccione estudiante...</option>';
+        estudiantesActuales.forEach(function(est) {
+            var o = document.createElement('option');
+            o.value = est.id;
+            o.textContent = est.nombre;
+            if (est.id === estId) o.selected = true;
+            sel.appendChild(o);
+        });
+        sel.disabled = true;
+
+        document.getElementById('modal-nota').classList.remove('hidden');
+    }
+
+    function cerrarModal() {
+        document.getElementById('modal-nota').classList.add('hidden');
+        document.getElementById('modal-estudiante').disabled = false;
+    }
+
+    document.getElementById('form-nota').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var formData = new FormData(this);
+        var data = {};
+        formData.forEach(function(value, key) { data[key] = value; });
+        data.id = document.getElementById('nota-id').value || null;
+
+        fetch('/ingesta/api/guardar_nota', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success) {
+                cerrarModal();
+                cargarNotas();
+            } else {
+                alert(res.error || 'Error al guardar.');
+            }
+        })
+        .catch(function() { alert('Error de conexión.'); });
+    });
+
+    function eliminarNota(id) {
+        if (!confirm('¿Está seguro de eliminar este registro de nota?')) return;
+        fetch('/ingesta/api/eliminar_nota/' + id, {method: 'POST'})
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.success) {
+                    cargarNotas();
+                } else {
+                    alert(res.error || 'Error al eliminar.');
+                }
+            })
+            .catch(function() { alert('Error de conexión.'); });
+    }
+    </script>
+</div>
+{% endblock %}

@@ -5,12 +5,39 @@
 {% block content %}
 <script>window.ASIGNATURAS = {{ asignaturas|tojson }};</script>
 <script>window.SEMESTRES = {{ semestres|tojson }}; window.ETIQUETAS_SEMESTRE = {{ etiquetas_semestre|tojson }};</script>
+<script>
+window.ESTUDIANTES = [
+{% for est in estudiantes %}
+  {id: {{ est.id }}, nombre: "{{ est.nombre_completo }}", curso_id: {{ est.curso_id }}, curso_nombre: "{{ est.curso.nombre }}"}{% if not loop.last %},{% endif %}
+{% endfor %}
+];
+// Variables globales para Parte 2 (Mediciones de Indicadores)
+var medEst = null;
+var medPer = null;
+var medIncluirControl = null;
+</script>
 <div class="p-8">
     <div class="mb-8">
         <h1 class="text-2xl font-bold text-indigo-700">Ingesta Manual de Datos y Justificación</h1>
     </div>
 
-    <!-- Sistema de Pestañas (Tabs) -->
+    <!-- Popup de info de indicador -->
+<div id="info-popup" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-gray-900" id="info-popup-titulo">Información del Indicador</h3>
+            <button onclick="cerrarInfoPopup()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        <div id="info-popup-contenido" class="space-y-2 text-sm text-gray-700"></div>
+        <div class="flex justify-end mt-4">
+            <button onclick="cerrarInfoPopup()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Sistema de Pestañas (Tabs) -->
     <div class="border-b border-gray-200 mb-6">
         <nav class="flex gap-6" id="tabs-nav">
             <button onclick="switchTab('tab1')" class="tab-btn active pb-3 border-b-2 border-indigo-600 text-indigo-700 font-medium text-sm flex items-center gap-2">
@@ -129,12 +156,24 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1.5">Curso Objetivo (Intervenido)</label>
-                    <input type="text" name="curso_objetivo" placeholder="Ej: 8° Básico A" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm">
+                    <select name="curso_objetivo_id" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                        <option value="">Sin curso específico</option>
+                        {% for c in cursos %}
+                        <option value="{{ c.id }}">{{ c.nombre }} - {{ c.nivel }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="hidden" name="curso_objetivo" id="curso-objetivo-text">
                     <p class="text-xs text-gray-500 mt-1">Grupo que recibe la acción.</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1.5">Curso de Control (Comparación)</label>
-                    <input type="text" name="curso_control" placeholder="Ej: 8° Básico B (opcional)" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm">
+                    <select name="curso_control_id" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                        <option value="">Sin curso de control</option>
+                        {% for c in cursos %}
+                        <option value="{{ c.id }}">{{ c.nombre }} - {{ c.nivel }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="hidden" name="curso_control" id="curso-control-text">
                     <p class="text-xs text-gray-500 mt-1">Grupo similar que NO recibe la acción, para medir impacto real.</p>
                 </div>
             </div>
@@ -212,7 +251,12 @@
                 </div>
             </div>
         </div>
-        <h2 class="text-xl font-bold text-gray-900 mb-6">Carga de Notas y Asistencia (App Ponderado)</h2>
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-bold text-gray-900">Carga de Notas y Asistencia (App Ponderado)</h2>
+            <a href="{{ url_for('ingesta.listado_notas') }}" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 flex items-center gap-2">
+                <i class="fas fa-list"></i> Ver listado de notas por período
+            </a>
+        </div>
         <form action="{{ url_for('ingesta.cargar_app_ponderado') }}" method="POST" class="space-y-5">
             <div class="grid grid-cols-3 gap-4">
                 <div>
@@ -223,6 +267,13 @@
                         <option value="{{ acc.id }}">{{ acc.nombre }}</option>
                         {% endfor %}
                     </select>
+                </div>
+                <div class="col-span-3">
+                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" id="f2-incluir-control" class="w-4 h-4 text-indigo-600 rounded">
+                        Incluir estudiantes del curso de control (comparación)
+                    </label>
+                    <p class="text-xs text-gray-500 mt-1">Al marcar, también se muestran los alumnos del curso de control de la acción seleccionada.</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1.5">Estudiante</label>
@@ -283,9 +334,9 @@
         <div class="border-t border-gray-200 pt-6 mt-8">
             <h3 class="text-lg font-bold text-gray-900 mb-1">Mediciones de Indicadores</h3>
             <p class="text-xs text-gray-500 mb-4">Registre valores de indicadores personalizados para un estudiante. Las notas y asistencia de la sección anterior también alimentan el motor automáticamente. Requiere que la acción tenga indicadores definidos en F-1.</p>
-            <form action="{{ url_for('ingesta.cargar_medicion_indicador') }}" method="POST" class="space-y-4">
+            <div class="space-y-4">
                 <div class="grid grid-cols-3 gap-4">
-                    <div>
+                    <div class="col-span-3">
                         <label class="block text-sm font-medium text-gray-700 mb-1.5">Acción PME</label>
                         <select name="accion_id" id="med-accion-select" required onchange="cargarIndicadoresMedicion()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
                             <option value="" disabled selected>Seleccione acción...</option>
@@ -296,32 +347,31 @@
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1.5">Periodo</label>
-                        <select name="periodo" id="med-periodo" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
+                        <select id="med-periodo" onchange="cargarMedicionesPeriodo()" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
                             <option value="" disabled selected>Seleccione período...</option>
                         </select>
                         <p class="text-xs text-gray-400 mt-1" id="med-periodo-hint"></p>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Estudiante</label>
-                        <select name="estudiante_id" id="med-estudiante" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white">
-                            <option value="" disabled selected>Seleccione estudiante...</option>
-                            {% for est in estudiantes %}
-                            <option value="{{ est.id }}">{{ est.nombre_completo }} - {{ est.curso.nombre }}</option>
-                            {% endfor %}
-                        </select>
+                    <div class="flex items-end">
+                        <label class="flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" id="med-incluir-control" onchange="filtrarYRecargarMediciones()" class="w-4 h-4 text-indigo-600 rounded">
+                            Incluir curso de control
+                        </label>
                     </div>
                 </div>
                 <div id="med-notas-ref" class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3 text-sm text-blue-800 hidden">
                     <i class="fas fa-info-circle mr-1"></i>
                     <span id="med-notas-text">Notas: — | Asistencia: —</span>
                 </div>
-                <div id="med-indicadores-container">
-                    <p class="text-sm text-gray-400 italic text-center py-6 border border-dashed border-gray-200 rounded-lg">Seleccione una acción para cargar sus indicadores.</p>
+                <div id="med-tabla-container">
+                    <p class="text-sm text-gray-400 italic text-center py-6 border border-dashed border-gray-200 rounded-lg">Seleccione una acción y un período para cargar los estudiantes.</p>
                 </div>
-                <button type="submit" class="px-6 py-2.5 bg-emerald-600 text-white rounded-lg text-sm hover:bg-emerald-700 flex items-center gap-2">
-                    <i class="fas fa-chart-line"></i> Registrar Mediciones de Indicadores
-                </button>
-            </form>
+                <div class="flex justify-end mt-4">
+                    <button type="button" onclick="guardarMediciones()" class="px-6 py-2.5 bg-emerald-600 text-white rounded-lg text-sm hover:bg-emerald-700 flex items-center gap-2">
+                        <i class="fas fa-save"></i> Guardar Mediciones
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -701,22 +751,102 @@
             .catch(function() { /* silencioso */ });
     }
 
+    var medCursoObjetivoActual = null;
+    var medCursoControlActual = null;
+
+    var medIndicadoresActuales = [];
+
+    function mostrarInfoIndicador(indId) {
+        var ind = null;
+        for (var i = 0; i < medIndicadoresActuales.length; i++) {
+            if (medIndicadoresActuales[i].id === indId) {
+                ind = medIndicadoresActuales[i];
+                break;
+            }
+        }
+        if (!ind) return;
+
+        document.getElementById('info-popup-titulo').textContent = ind.nombre;
+
+        var dirLabel = ind.direccion === 'MENOR_ES_MEJOR' ? 'Menor es mejor' : 'Mayor es mejor';
+        var html = '';
+        html += '<p><strong>Unidad:</strong> ' + (ind.unidad_medida || 'N/A') + '</p>';
+        html += '<p><strong>Dirección:</strong> ' + dirLabel + '</p>';
+        html += '<p><strong>Línea base:</strong> ' + (ind.linea_base != null ? ind.linea_base : 'N/A') + '</p>';
+        html += '<p><strong>Meta:</strong> ' + (ind.meta != null ? ind.meta : 'N/A') + '</p>';
+        html += '<p><strong>Asignatura:</strong> ' + (ind.asignatura || 'Transversal') + '</p>';
+        html += '<p><strong>Descripción:</strong> ' + (ind.descripcion || 'Sin descripción') + '</p>';
+
+        document.getElementById('info-popup-contenido').innerHTML = html;
+        document.getElementById('info-popup').classList.remove('hidden');
+    }
+
+    function cerrarInfoPopup() {
+        document.getElementById('info-popup').classList.add('hidden');
+    }
+
+    function filtrarYRecargarMediciones() {
+        filtrarEstudiantesMed();
+        var periodo = medPer ? medPer.value : '';
+        if (periodo) {
+            cargarMedicionesPeriodo();
+        }
+    }
+
+    function filtrarEstudiantesMed() {
+        // Esta función ahora solo actualiza las variables de cursos permitidos
+        // El filtrado real se hace en cargarMedicionesPeriodo
+        var select = document.getElementById('med-accion-select');
+        var accionId = select ? select.value : '';
+        if (!accionId) {
+            medCursoObjetivoActual = null;
+            medCursoControlActual = null;
+            return;
+        }
+        fetch('/ingesta/accion_detalle/' + accionId)
+            .then(function(r) { return r.json(); })
+            .then(function(det) {
+                medCursoObjetivoActual = det.curso_objetivo_id || null;
+                medCursoControlActual = det.curso_control_id || null;
+            })
+            .catch(function() {
+                medCursoObjetivoActual = null;
+                medCursoControlActual = null;
+            });
+    }
+
     function cargarIndicadoresMedicion() {
         var select = document.getElementById('med-accion-select');
         var accionId = select.value;
-        var container = document.getElementById('med-indicadores-container');
+        var tablaContainer = document.getElementById('med-tabla-container');
+        var periodoSelect = document.getElementById('med-periodo');
 
         if (!accionId) {
-            container.innerHTML = '<p class="text-sm text-gray-400 italic text-center py-6 border border-dashed border-gray-200 rounded-lg">Seleccione una acción para cargar sus indicadores.</p>';
+            tablaContainer.innerHTML = '<p class="text-sm text-gray-400 italic text-center py-6 border border-dashed border-gray-200 rounded-lg">Seleccione una acción para cargar los estudiantes.</p>';
+            periodoSelect.innerHTML = '<option value="" disabled selected>Seleccione período...</option>';
+            medCursoObjetivoActual = null;
+            medCursoControlActual = null;
+            medIndicadoresActuales = [];
             return;
         }
 
-        container.innerHTML = '<p class="text-sm text-gray-400 text-center py-4"><i class="fas fa-spinner fa-spin"></i> Cargando indicadores...</p>';
+        tablaContainer.innerHTML = '<p class="text-sm text-gray-400 text-center py-4"><i class="fas fa-spinner fa-spin"></i> Cargando acción...</p>';
 
-        fetch('/ingesta/indicadores_de_accion/' + accionId)
+        // Paso 1: Obtener cursos de la acción
+        fetch('/ingesta/accion_detalle/' + accionId)
+            .then(function(r) { return r.json(); })
+            .then(function(det) {
+                medCursoObjetivoActual = det.curso_objetivo_id || null;
+                medCursoControlActual = det.curso_control_id || null;
+
+                // Paso 2: Cargar indicadores
+                return fetch('/ingesta/indicadores_de_accion/' + accionId);
+            })
             .then(function(r) { return r.json(); })
             .then(function(indicadores) {
-                // Derivar asignatura desde los indicadores y recargar periodos + notas
+                medIndicadoresActuales = indicadores;
+
+                // Derivar asignatura
                 var asig = '';
                 for (var i = 0; i < indicadores.length; i++) {
                     if (indicadores[i].asignatura && indicadores[i].asignatura !== 'Transversal') {
@@ -725,35 +855,288 @@
                     }
                 }
                 medAsigActual = asig;
+
+                // Cargar periodos
                 cargarPeriodosMed();
 
-                if (indicadores.length === 0) {
-                    container.innerHTML = '<p class="text-sm text-amber-600 text-center py-4 border border-amber-200 rounded-lg bg-amber-50"><i class="fas fa-exclamation-triangle"></i> Esta acción no tiene indicadores definidos. Use F-1 para agregarlos, o use F-4 para el flujo legacy (notas/asistencia).</p>';
+                // Mostrar mensaje inicial
+                tablaContainer.innerHTML = '<p class="text-sm text-gray-400 italic text-center py-6 border border-dashed border-gray-200 rounded-lg">Seleccione un período para cargar los estudiantes.</p>';
+            })
+            .catch(function(err) {
+                console.error(err);
+                tablaContainer.innerHTML = '<p class="text-sm text-red-500 text-center py-4"><i class="fas fa-times-circle"></i> Error al cargar. Intente nuevamente.</p>';
+            });
+    }
+
+    function cargarPeriodosMed() {
+        var accionId = document.getElementById('med-accion-select').value;
+        var periodoSelect = document.getElementById('med-periodo');
+        if (!accionId || !periodoSelect) return;
+
+        periodoSelect.innerHTML = '<option value="" disabled selected>Cargando...</option>';
+
+        // Periodos disponibles: meses del año de gestión
+        var meses = [];
+        for (var m = 3; m <= 12; m++) {
+            meses.push('2026-' + (m < 10 ? '0' : '') + m);
+        }
+
+        periodoSelect.innerHTML = '<option value="" disabled selected>Seleccione período...</option>';
+        meses.forEach(function(m) {
+            var o = document.createElement('option');
+            o.value = m;
+            o.textContent = m;
+            periodoSelect.appendChild(o);
+        });
+    }
+
+    function cargarMedicionesPeriodo() {
+        var accionId = document.getElementById('med-accion-select').value;
+        var periodo = document.getElementById('med-periodo').value;
+        var tablaContainer = document.getElementById('med-tabla-container');
+        var incluirControl = document.getElementById('med-incluir-control');
+        var mostrarControl = incluirControl ? incluirControl.checked : false;
+
+        if (!accionId || !periodo) {
+            tablaContainer.innerHTML = '<p class="text-sm text-gray-400 italic text-center py-6 border border-dashed border-gray-200 rounded-lg">Seleccione una acción y un período para cargar los estudiantes.</p>';
+            return;
+        }
+
+        tablaContainer.innerHTML = '<p class="text-sm text-gray-400 text-center py-4"><i class="fas fa-spinner fa-spin"></i> Cargando estudiantes...</p>';
+
+        fetch('/ingesta/api/mediciones_periodo?accion_id=' + encodeURIComponent(accionId) +
+              '&periodo=' + encodeURIComponent(periodo) +
+              '&incluir_control=' + mostrarControl)
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.error) {
+                    tablaContainer.innerHTML = '<p class="text-sm text-red-500 text-center py-4">' + data.error + '</p>';
                     return;
                 }
-                var html = '<div class="space-y-2">';
-                html += '<p class="text-xs text-gray-500 mb-2">Se encontraron <strong>' + indicadores.length + '</strong> indicador(es). Complete los valores medidos:</p>';
+
+                var indicadores = data.indicadores || [];
+                var estudiantes = data.estudiantes || [];
+
+                if (indicadores.length === 0) {
+                    tablaContainer.innerHTML = '<p class="text-sm text-amber-600 text-center py-4 border border-amber-200 rounded-lg bg-amber-50"><i class="fas fa-exclamation-triangle"></i> Esta acción no tiene indicadores definidos. Use F-1 para agregarlos.</p>';
+                    return;
+                }
+
+                // Construir tabla
+                var html = '<div class="overflow-x-auto"><table class="w-full text-sm border-collapse">';
+                html += '<thead class="bg-gray-50 border-b border-gray-200">';
+                html += '<tr>';
+                html += '<th class="px-4 py-3 text-left font-medium text-gray-600">Estudiante</th>';
+                html += '<th class="px-4 py-3 text-center font-medium text-gray-600">Asistió</th>';
+                html += '<th class="px-4 py-3 text-center font-medium text-gray-600">Prom. Notas</th>';
+                html += '<th class="px-4 py-3 text-center font-medium text-gray-600">% Asist.</th>';
                 for (var i = 0; i < indicadores.length; i++) {
                     var ind = indicadores[i];
-                    var dirLabel = ind.direccion === 'MENOR_ES_MEJOR' ? '↓ Menor es mejor' : '↑ Mayor es mejor';
-                    html += '<div class="grid grid-cols-12 gap-3 items-center bg-gray-50 p-3 rounded-lg border border-gray-200">';
-                    html += '<div class="col-span-4"><p class="text-sm font-medium text-gray-900">' + ind.nombre + '</p>';
-                    html += '<p class="text-xs text-gray-500">' + (ind.unidad_medida || ind.tipo) + ' · ' + dirLabel + '</p>';
-                    html += '<p class="text-xs text-indigo-600 font-medium">Asignatura: ' + ind.asignatura + '</p>';
-                    html += '<p class="text-xs text-gray-400">Base: ' + (ind.linea_base != null ? ind.linea_base : 'N/A') + ' → Meta: ' + (ind.meta != null ? ind.meta : 'N/A') + '</p></div>';
-                    html += '<input type="hidden" name="med_indicador_id[]" value="' + ind.id + '">';
-                    html += '<div class="col-span-4"><label class="block text-xs text-gray-500 mb-1">Valor medido</label>';
-                    html += '<input type="number" step="0.1" name="med_valor[]" placeholder="Valor" class="w-full px-3 py-2 border border-gray-300 rounded text-sm"></div>';
-                    html += '<div class="col-span-4"><label class="block text-xs text-gray-500 mb-1">Observación</label>';
-                    html += '<input type="text" name="med_observacion[]" placeholder="Opcional" class="w-full px-3 py-2 border border-gray-300 rounded text-sm"></div>';
-                    html += '</div>';
+                    html += '<th class="px-4 py-3 text-center font-medium text-gray-600">';
+                    html += '<span class="flex items-center justify-center gap-1">';
+                    html += ind.nombre;
+                    html += ' <button type="button" class="text-indigo-500 hover:text-indigo-700" onclick="mostrarInfoIndicador(' + ind.id + ')">';
+                    html += '<i class="fas fa-info-circle text-xs"></i>';
+                    html += '</button>';
+                    html += '</span>';
+                    html += '</th>';
                 }
-                html += '</div>';
-                container.innerHTML = html;
+                html += '<th class="px-4 py-3 text-left font-medium text-gray-600">Observación</th>';
+                html += '</tr></thead>';
+                html += '<tbody class="divide-y divide-gray-100">';
+
+                for (var e = 0; e < estudiantes.length; e++) {
+                    var est = estudiantes[e];
+                    var asistio = est.asistio;
+                    html += '<tr class="hover:bg-gray-50" data-estudiante-id="' + est.id + '">';
+                    html += '<td class="px-4 py-3 font-medium text-gray-900">' + est.nombre + '<br><span class="text-xs text-gray-500">' + est.curso + '</span></td>';
+                    html += '<td class="px-4 py-3 text-center">';
+                    html += '<input type="checkbox" class="asistio-checkbox w-4 h-4 text-indigo-600 rounded" data-estudiante-id="' + est.id + '" ' + (asistio ? 'checked' : '') + ' onchange="toggleAsistencia(this)">';
+                    html += '</td>';
+
+                    // Input: Promedio Notas (precargado desde App Ponderado)
+                    var notaVal = (est.notas && est.notas.promedio_notas != null) ? est.notas.promedio_notas : '';
+                    var asistVal = (est.notas && est.notas.porcentaje_asistencia != null) ? est.notas.porcentaje_asistencia : '';
+                    var disabledNota = asistio ? '' : 'disabled';
+                    html += '<td class="px-4 py-3 text-center">';
+                    html += '<input type="number" step="0.1" class="prom-notas w-20 px-2 py-1 border border-gray-300 rounded text-sm text-center" ';
+                    html += 'data-estudiante-id="' + est.id + '" ';
+                    html += 'value="' + notaVal + '" ' + disabledNota + ' min="1" max="7">';
+                    html += '</td>';
+
+                    // Input: % Asistencia
+                    html += '<td class="px-4 py-3 text-center">';
+                    html += '<input type="number" step="0.1" class="porc-asist w-20 px-2 py-1 border border-gray-300 rounded text-sm text-center" ';
+                    html += 'data-estudiante-id="' + est.id + '" ';
+                    html += 'value="' + asistVal + '" ' + disabledNota + ' min="0" max="100">';
+                    html += '</td>';
+
+                    for (var i = 0; i < indicadores.length; i++) {
+                        var ind = indicadores[i];
+                        var med = (est.mediciones && est.mediciones[ind.id]) ? est.mediciones[ind.id] : null;
+                        var valor = med ? med.valor : '';
+                        var disabled = asistio ? '' : 'disabled';
+                        html += '<td class="px-4 py-3 text-center">';
+                        html += '<input type="number" step="0.1" class="ind-valor w-20 px-2 py-1 border border-gray-300 rounded text-sm text-center" ';
+                        html += 'data-estudiante-id="' + est.id + '" data-indicador-id="' + ind.id + '" ';
+                        html += 'value="' + valor + '" ' + disabled + '>';
+                        html += '</td>';
+                    }
+
+                    // Observación (usar la primera medición existente como referencia)
+                    var obs = '';
+                    if (est.mediciones) {
+                        for (var key in est.mediciones) {
+                            if (est.mediciones[key].observacion) {
+                                obs = est.mediciones[key].observacion;
+                                break;
+                            }
+                        }
+                    }
+                    var disabledObs = asistio ? '' : 'disabled';
+                    html += '<td class="px-4 py-3">';
+                    html += '<input type="text" class="ind-obs w-full px-2 py-1 border border-gray-300 rounded text-sm" ';
+                    html += 'data-estudiante-id="' + est.id + '" ';
+                    html += 'value="' + (obs || '') + '" ' + disabledObs + ' placeholder="Observación...">';
+                    html += '</td>';
+                    html += '</tr>';
+                }
+
+                html += '</tbody></table></div>';
+
+                if (estudiantes.length === 0) {
+                    html = '<p class="text-sm text-gray-400 italic text-center py-6 border border-dashed border-gray-200 rounded-lg">No se encontraron estudiantes para este curso.</p>';
+                }
+
+                tablaContainer.innerHTML = html;
             })
-            .catch(function() {
-                container.innerHTML = '<p class="text-sm text-red-500 text-center py-4"><i class="fas fa-times-circle"></i> Error al cargar indicadores. Intente nuevamente.</p>';
+            .catch(function(err) {
+                console.error(err);
+                tablaContainer.innerHTML = '<p class="text-sm text-red-500 text-center py-4"><i class="fas fa-times-circle"></i> Error al cargar estudiantes. Intente nuevamente.</p>';
             });
+    }
+
+    function toggleAsistencia(checkbox) {
+        var estId = checkbox.getAttribute('data-estudiante-id');
+        var row = checkbox.closest('tr');
+        var indInputs = row.querySelectorAll('.ind-valor');
+        var obsInput = row.querySelector('.ind-obs');
+        if (checkbox.checked) {
+            // Habilitar inputs de indicadores y observación
+            indInputs.forEach(function(inp) {
+                inp.disabled = false;
+            });
+            if (obsInput) obsInput.disabled = false;
+
+            // Cargar la nota de App Ponderado SOLO en el indicador "Promedio Notas"
+            var promNotasInput = row.querySelector('.prom-notas');
+            var notaVal = promNotasInput ? promNotasInput.value : '';
+            if (notaVal) {
+                indInputs.forEach(function(inp) {
+                    var indId = parseInt(inp.getAttribute('data-indicador-id'), 10);
+                    // Buscar el indicador correspondiente
+                    for (var k = 0; k < medIndicadoresActuales.length; k++) {
+                        if (medIndicadoresActuales[k].id === indId) {
+                            var nombreInd = (medIndicadoresActuales[k].nombre || '').toLowerCase();
+                            if (nombreInd.indexOf('promedio') !== -1 || nombreInd.indexOf('nota') !== -1) {
+                                if (inp.value === '') {
+                                    inp.value = notaVal;
+                                }
+                            }
+                            break;
+                        }
+                    }
+                });
+            }
+        } else {
+            // Deshabilitar y limpiar inputs de indicadores y observación
+            indInputs.forEach(function(inp) {
+                inp.disabled = true;
+                inp.value = '';
+            });
+            if (obsInput) {
+                obsInput.disabled = true;
+                obsInput.value = '';
+            }
+        }
+    }
+
+    function guardarMediciones() {
+        var accionId = document.getElementById('med-accion-select').value;
+        var periodo = document.getElementById('med-periodo').value;
+
+        if (!accionId || !periodo) {
+            alert('Seleccione una acción y un período.');
+            return;
+        }
+
+        var estudiantes = [];
+        var rows = document.querySelectorAll('#med-tabla-container tbody tr');
+
+        rows.forEach(function(row) {
+            var estId = row.getAttribute('data-estudiante-id');
+            var checkbox = row.querySelector('.asistio-checkbox');
+            var asistio = checkbox ? checkbox.checked : false;
+
+            var promNotasInput = row.querySelector('.prom-notas');
+            var porcAsistInput = row.querySelector('.porc-asist');
+            var promNotas = promNotasInput ? promNotasInput.value : '';
+            var porcAsist = porcAsistInput ? porcAsistInput.value : '';
+
+            var mediciones = [];
+            var valorInputs = row.querySelectorAll('.ind-valor');
+            var obsInput = row.querySelector('.ind-obs');
+
+            valorInputs.forEach(function(inp) {
+                mediciones.push({
+                    indicador_id: inp.getAttribute('data-indicador-id'),
+                    valor: inp.value,
+                    observacion: obsInput ? obsInput.value : ''
+                });
+            });
+
+            estudiantes.push({
+                estudiante_id: estId,
+                asistio: asistio,
+                promedio_notas: promNotas,
+                porcentaje_asistencia: porcAsist,
+                mediciones: mediciones
+            });
+        });
+
+        var btn = document.querySelector('button[onclick="guardarMediciones()"]');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+        }
+
+        fetch('/ingesta/api/guardar_mediciones', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                accion_id: accionId,
+                periodo: periodo,
+                estudiantes: estudiantes
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res.success) {
+                alert('Mediciones guardadas: ' + res.guardados + ' registro(s).');
+            } else {
+                alert(res.error || 'Error al guardar.');
+            }
+        })
+        .catch(function(err) {
+            console.error(err);
+            alert('Error de conexión al guardar.');
+        })
+        .finally(function() {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save"></i> Guardar Mediciones';
+            }
+        });
     }
 </script>
 <script>
@@ -767,13 +1150,65 @@
     var notasHint = document.getElementById('f2-notas-hint');
     var asistHint = document.getElementById('f2-asist-hint');
 
+    var cursoObjetivoActual = null;
+    var cursoControlActual = null;
+
+    function filtrarEstudiantes() {
+        if (!estSel) return;
+        var incluirControl = document.getElementById('f2-incluir-control');
+        var mostrarControl = incluirControl ? incluirControl.checked : false;
+        var cursosPermitidos = [];
+        if (cursoObjetivoActual) cursosPermitidos.push(cursoObjetivoActual);
+        if (mostrarControl && cursoControlActual) cursosPermitidos.push(cursoControlActual);
+
+        var valorActual = estSel.value;
+        estSel.innerHTML = '<option value="" disabled selected>Seleccione un estudiante...</option>';
+        (window.ESTUDIANTES || []).forEach(function(est) {
+            if (cursosPermitidos.length === 0 || cursosPermitidos.indexOf(est.curso_id) !== -1) {
+                var o = document.createElement('option');
+                o.value = est.id;
+                o.textContent = est.nombre + ' - ' + est.curso_nombre;
+                o.setAttribute('data-curso-id', est.curso_id);
+                if (String(est.id) === String(valorActual)) o.selected = true;
+                estSel.appendChild(o);
+            }
+        });
+    }
+
+    function setGrupoPorEstudiante() {
+        var grupoSel = document.querySelector('select[name="grupo"]');
+        if (!grupoSel || !estSel) return;
+        var selectedOpt = estSel.options[estSel.selectedIndex];
+        if (!selectedOpt) return;
+        var cursoId = parseInt(selectedOpt.getAttribute('data-curso-id'), 10);
+        if (cursoId && cursoId === cursoControlActual) {
+            grupoSel.value = 'Control';
+        } else {
+            grupoSel.value = 'Intervenido';
+        }
+    }
+
     function setAsignaturaFromAccion() {
         var aid = accionSel ? accionSel.value : '';
         if (!aid) {
             asigInp.value = '';
             asigInp.readOnly = false;
+            cursoObjetivoActual = null;
+            cursoControlActual = null;
+            filtrarEstudiantes();
             return;
         }
+        // Cargar detalles de la acción (cursos) primero
+        fetch('/ingesta/accion_detalle/' + aid)
+            .then(function(r){ return r.json(); })
+            .then(function(det) {
+                cursoObjetivoActual = det.curso_objetivo_id;
+                cursoControlActual = det.curso_control_id;
+                filtrarEstudiantes();
+            })
+            .catch(function() { /* silencioso */ });
+
+        // Cargar indicadores
         fetch('/ingesta/indicadores_de_accion/' + aid)
             .then(function(r){ return r.json(); })
             .then(function(inds) {
@@ -786,7 +1221,6 @@
                 }
                 asigInp.value = asig;
                 asigInp.readOnly = !!asig;
-                cargarPeriodos();
             })
             .catch(function() { /* silencioso */ });
     }
@@ -846,17 +1280,179 @@
     }
 
     if (accionSel) accionSel.addEventListener('change', setAsignaturaFromAccion);
-    if (estSel) estSel.addEventListener('change', cargarPeriodos);
+    if (estSel) estSel.addEventListener('change', function() {
+        setGrupoPorEstudiante();
+        cargarPeriodos();
+    });
     if (perSel) perSel.addEventListener('change', precargar);
 
-    // Mediciones de Indicadores: el cambio de acción ya dispara
-    // cargarIndicadoresMedicion() desde el atributo onchange del select,
-    // y esa función deriva la asignatura y llama a cargarPeriodosMed().
-    var medEst = document.getElementById('med-estudiante');
-    var medPer = document.getElementById('med-periodo');
+    var incluirControl = document.getElementById('f2-incluir-control');
+    if (incluirControl) incluirControl.addEventListener('change', filtrarEstudiantes);
 
-    if (medEst) medEst.addEventListener('change', cargarPeriodosMed);
-    if (medPer) medPer.addEventListener('change', precargarMed);
+    // Mediciones de Indicadores (Parte 2) - manejado por cargarIndicadoresMedicion
+    medEst = document.getElementById('med-estudiante');
+    medPer = document.getElementById('med-periodo');
+    medIncluirControl = document.getElementById('med-incluir-control');
+
+    if (medIncluirControl) medIncluirControl.addEventListener('change', filtrarYRecargarMediciones);
+})();
+</script>
+<script>
+(function() {
+    var accionSel = document.getElementById('f2-accion');
+    var estSel = document.getElementById('f2-estudiante');
+    var perSel = document.getElementById('f2-periodo');
+    var asigInp = document.getElementById('f2-asignatura');
+    var notasInp = document.getElementById('f2-notas');
+    var asistInp = document.getElementById('f2-asist');
+    var notasHint = document.getElementById('f2-notas-hint');
+    var asistHint = document.getElementById('f2-asist-hint');
+
+    var cursoObjetivoActual = null;
+    var cursoControlActual = null;
+
+    function filtrarEstudiantes() {
+        if (!estSel) return;
+        var incluirControl = document.getElementById('f2-incluir-control');
+        var mostrarControl = incluirControl ? incluirControl.checked : false;
+        var cursosPermitidos = [];
+        if (cursoObjetivoActual) cursosPermitidos.push(cursoObjetivoActual);
+        if (mostrarControl && cursoControlActual) cursosPermitidos.push(cursoControlActual);
+
+        var valorActual = estSel.value;
+        estSel.innerHTML = '<option value="" disabled selected>Seleccione un estudiante...</option>';
+        (window.ESTUDIANTES || []).forEach(function(est) {
+            if (cursosPermitidos.length === 0 || cursosPermitidos.indexOf(est.curso_id) !== -1) {
+                var o = document.createElement('option');
+                o.value = est.id;
+                o.textContent = est.nombre + ' - ' + est.curso_nombre;
+                o.setAttribute('data-curso-id', est.curso_id);
+                if (String(est.id) === String(valorActual)) o.selected = true;
+                estSel.appendChild(o);
+            }
+        });
+    }
+
+    function setGrupoPorEstudiante() {
+        var grupoSel = document.querySelector('select[name="grupo"]');
+        if (!grupoSel || !estSel) return;
+        var selectedOpt = estSel.options[estSel.selectedIndex];
+        if (!selectedOpt) return;
+        var cursoId = parseInt(selectedOpt.getAttribute('data-curso-id'), 10);
+        if (cursoId && cursoId === cursoControlActual) {
+            grupoSel.value = 'Control';
+        } else {
+            grupoSel.value = 'Intervenido';
+        }
+    }
+
+    function setAsignaturaFromAccion() {
+        var aid = accionSel ? accionSel.value : '';
+        if (!aid) {
+            asigInp.value = '';
+            asigInp.readOnly = false;
+            cursoObjetivoActual = null;
+            cursoControlActual = null;
+            filtrarEstudiantes();
+            return;
+        }
+        // Cargar detalles de la acción (cursos) primero
+        fetch('/ingesta/accion_detalle/' + aid)
+            .then(function(r){ return r.json(); })
+            .then(function(det) {
+                cursoObjetivoActual = det.curso_objetivo_id;
+                cursoControlActual = det.curso_control_id;
+                filtrarEstudiantes();
+            })
+            .catch(function() { /* silencioso */ });
+
+        // Cargar indicadores
+        fetch('/ingesta/indicadores_de_accion/' + aid)
+            .then(function(r){ return r.json(); })
+            .then(function(inds) {
+                var asig = '';
+                for (var i = 0; i < inds.length; i++) {
+                    if (inds[i].asignatura && inds[i].asignatura !== 'Transversal') {
+                        asig = inds[i].asignatura;
+                        break;
+                    }
+                }
+                asigInp.value = asig;
+                asigInp.readOnly = !!asig;
+            })
+            .catch(function() { /* silencioso */ });
+    }
+
+    function cargarPeriodos() {
+        if (!estSel || !asigInp) return;
+        var eid = estSel.value;
+        var asig = asigInp.value.trim();
+        if (!eid || !asig) return;
+        fetch('/ingesta/periodos_estudiante?estudiante_id=' + encodeURIComponent(eid) +
+              '&asignatura=' + encodeURIComponent(asig))
+            .then(function(r){ return r.json(); })
+            .then(function(data) {
+                perSel.innerHTML = '<option value="" disabled selected>Seleccione período...</option>';
+                (data.periodos || []).forEach(function(p) {
+                    var o = document.createElement('option');
+                    o.value = p;
+                    o.textContent = p;
+                    perSel.appendChild(o);
+                });
+                if (data.periodos && data.periodos.length > 0) {
+                    perSel.value = data.periodos[data.periodos.length - 1];
+                    precargar();
+                }
+            })
+            .catch(function() { /* silencioso */ });
+    }
+
+    function precargar() {
+        if (!estSel || !perSel || !asigInp) return;
+        var eid = estSel.value;
+        var per = perSel.value;
+        var asig = asigInp.value.trim();
+        if (!eid || !per || !asig) return;
+        fetch('/ingesta/notas_estudiante?estudiante_id=' + encodeURIComponent(eid) +
+              '&periodo=' + encodeURIComponent(per) +
+              '&asignatura=' + encodeURIComponent(asig))
+            .then(function(r){ return r.json(); })
+            .then(function(data) {
+                if (data.existe) {
+                    notasInp.value = data.promedio_notas;
+                    asistInp.value = data.porcentaje_asistencia;
+                    notasInp.readOnly = true;
+                    asistInp.readOnly = true;
+                    if (notasHint) notasHint.textContent = 'Precargado desde App Ponderado';
+                    if (asistHint) asistHint.textContent = 'Precargado desde App Ponderado';
+                } else {
+                    notasInp.readOnly = false;
+                    asistInp.readOnly = false;
+                    notasInp.value = '';
+                    asistInp.value = '';
+                    if (notasHint) notasHint.textContent = 'Sin registro previo: puedes crear uno';
+                    if (asistHint) asistHint.textContent = 'Sin registro previo: puedes crear uno';
+                }
+            })
+            .catch(function() { /* silencioso */ });
+    }
+
+    if (accionSel) accionSel.addEventListener('change', setAsignaturaFromAccion);
+    if (estSel) estSel.addEventListener('change', function() {
+        setGrupoPorEstudiante();
+        cargarPeriodos();
+    });
+    if (perSel) perSel.addEventListener('change', precargar);
+
+    var incluirControl = document.getElementById('f2-incluir-control');
+    if (incluirControl) incluirControl.addEventListener('change', filtrarEstudiantes);
+
+    // Mediciones de Indicadores (Parte 2) - manejado por cargarIndicadoresMedicion
+    medEst = document.getElementById('med-estudiante');
+    medPer = document.getElementById('med-periodo');
+    medIncluirControl = document.getElementById('med-incluir-control');
+
+    if (medIncluirControl) medIncluirControl.addEventListener('change', filtrarYRecargarMediciones);
 })();
 </script>
 {% endblock %}

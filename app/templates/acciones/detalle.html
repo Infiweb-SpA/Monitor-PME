@@ -71,7 +71,10 @@
             </div>
             <div class="lg:w-2/3 p-8">
                 <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ accion.nombre }}</h1>
-                <p class="text-lg text-gray-500 font-normal mb-3">{{ accion.curso_objetivo or 'Todos los niveles' }}</p>
+                <p class="text-lg text-gray-500 font-normal mb-3">
+  {% if accion.curso_objetivo_rel %}{{ accion.curso_objetivo_rel.nombre }} - {{ accion.curso_objetivo_rel.nivel }}{% elif accion.curso_objetivo %}{{ accion.curso_objetivo }}{% else %}Todos los niveles{% endif %}
+  {% if accion.curso_control_rel %}<span class="text-sm text-gray-400 ml-2">(Control: {{ accion.curso_control_rel.nombre }})</span>{% elif accion.curso_control %}<span class="text-sm text-gray-400 ml-2">(Control: {{ accion.curso_control }})</span>{% endif %}
+</p>
                 <!-- Estado + cambio de estado -->
                 <div class="flex flex-wrap items-center gap-3 mb-4">
                     <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold

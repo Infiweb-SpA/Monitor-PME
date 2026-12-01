@@ -2,7 +2,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required
 from app.extensions import db
-from app.models.pme import AccionPME, DimensionPME, ObjetivoPME
+from app.models.pme import AccionPME, DimensionPME, ObjetivoPME, Curso
 from app.models.metrics import (RegistroAppPonderado, MetricaSIGE, ParticipacionAccion,
                                  Estudiante, DefinicionIndicador, MedicionIndicador)
 from app.services.pme_engine import procesar_indicadores_accion, desglosar_periodo
@@ -28,13 +28,14 @@ def index():
     acciones = AccionPME.query.filter(AccionPME.estado.in_(["Planificada", "En Ejecución"])).all()
     dimensiones = DimensionPME.query.all()
     estudiantes = Estudiante.query.filter_by(activo=True).all()
+    cursos = Curso.query.order_by(Curso.nombre).all()
     # Asignaturas distintas ya registradas (para asociar competencias)
     asignaturas = [r[0] for r in db.session.query(RegistroAppPonderado.asignatura).distinct().all()]
-    # Periodos disponibles en F-4: meses del año de gestión (marzo a octubre)
-    meses_gestion = [f"{ANIO_GESTION}-{m:02d}" for m in range(3, 11)]
+    # Periodos disponibles en F-4: meses del año de gestión (marzo a diciembre)
+    meses_gestion = [f"{ANIO_GESTION}-{m:02d}" for m in range(3, 13)]
     return render_template("ingesta/index.html", acciones=acciones,
                            dimensiones=dimensiones, estudiantes=estudiantes,
-                           asignaturas=asignaturas,
+                           cursos=cursos, asignaturas=asignaturas,
                            meses_gestion=meses_gestion,
                            semestres=SEMESTRES, etiquetas_semestre=ETIQUETAS_SEMESTRE)
 
@@ -51,12 +52,62 @@ def indicadores_de_accion(accion_id):
             "id": d.id,
             "nombre": d.nombre,
             "tipo": d.tipo,
+            "descripcion": d.descripcion or "",
             "unidad_medida": d.unidad_medida or "",
             "direccion": d.direccion,
             "linea_base": d.linea_base,
             "meta": d.meta,
+            "peso": d.peso,
             "asignatura": d.asignatura or "Transversal",
         })
+    return jsonify(resultado)
+
+
+@ingesta_bp.route("/accion_detalle/<int:accion_id>")
+@login_required
+def accion_detalle(accion_id):
+    """Retorna detalles de una acción incluyendo cursos objetivo y control (JSON).
+
+    Si las FK nuevas (curso_objetivo_id / curso_control_id) son NULL, intenta
+    resolver el curso por nombre desde los campos legacy de texto para mantener
+    compatibilidad con acciones creadas previamente.
+    """
+    accion = AccionPME.query.get(accion_id)
+    if not accion:
+        return jsonify({"error": "Acción no encontrada"}), 404
+
+    curso_objetivo_id = accion.curso_objetivo_id
+    curso_control_id = accion.curso_control_id
+    curso_objetivo_nombre = accion.curso_objetivo_rel.nombre if accion.curso_objetivo_rel else None
+    curso_control_nombre = accion.curso_control_rel.nombre if accion.curso_control_rel else None
+
+    # Resolver por nombre desde campos legacy si las FK están vacías
+    if not curso_objetivo_id and accion.curso_objetivo:
+        curso = Curso.query.filter(
+            Curso.nombre.ilike(f"%{accion.curso_objetivo.strip()}%") |
+            Curso.nombre.ilike(f"%{accion.curso_objetivo.strip().split('-')[0].strip()}%")
+        ).first()
+        if curso:
+            curso_objetivo_id = curso.id
+            curso_objetivo_nombre = curso.nombre
+
+    if not curso_control_id and accion.curso_control:
+        curso = Curso.query.filter(
+            Curso.nombre.ilike(f"%{accion.curso_control.strip()}%") |
+            Curso.nombre.ilike(f"%{accion.curso_control.strip().split('-')[0].strip()}%")
+        ).first()
+        if curso:
+            curso_control_id = curso.id
+            curso_control_nombre = curso.nombre
+
+    resultado = {
+        "id": accion.id,
+        "nombre": accion.nombre,
+        "curso_objetivo_id": curso_objetivo_id,
+        "curso_control_id": curso_control_id,
+        "curso_objetivo_nombre": curso_objetivo_nombre,
+        "curso_control_nombre": curso_control_nombre,
+    }
     return jsonify(resultado)
 
 
@@ -381,3 +432,393 @@ def cargar_participacion():
                   "warning")
 
     return redirect(url_for("ingesta.index"))
+# --- Listado de Notas por Curso (nueva vista) ---
+
+@ingesta_bp.route("/listado_notas")
+@login_required
+def listado_notas():
+    """Vista de listado y edición de notas por curso."""
+    cursos = Curso.query.order_by(Curso.nombre).all()
+    asignaturas = [r[0] for r in db.session.query(RegistroAppPonderado.asignatura).distinct().all()]
+    meses = [f"{ANIO_GESTION}-{m:02d}" for m in range(3, 13)]
+    return render_template("ingesta/listado_notas.html", cursos=cursos,
+                           asignaturas=asignaturas, meses=meses)
+
+
+@ingesta_bp.route("/api/cursos")
+@login_required
+def api_cursos():
+    """Devuelve la lista de cursos (JSON)."""
+    cursos = Curso.query.order_by(Curso.nombre).all()
+    return jsonify([{"id": c.id, "nombre": c.nombre, "nivel": c.nivel} for c in cursos])
+
+
+@ingesta_bp.route("/api/notas_curso")
+@login_required
+def api_notas_curso():
+    """Devuelve los estudiantes de un curso con sus notas por asignatura (JSON)."""
+    curso_id = request.args.get("curso_id")
+    if not curso_id:
+        return jsonify({"error": "curso_id requerido"}), 400
+    try:
+        cid = int(curso_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "curso_id invalido"}), 400
+
+    estudiantes = Estudiante.query.filter_by(curso_id=cid, activo=True).order_by(Estudiante.nombre, Estudiante.apellido).all()
+
+    resultado = []
+    for est in estudiantes:
+        regs = RegistroAppPonderado.query.filter_by(estudiante_id=est.id).order_by(
+            RegistroAppPonderado.asignatura.asc(),
+            RegistroAppPonderado.periodo.asc()
+        ).all()
+
+        por_asignatura = {}
+        for r in regs:
+            if r.asignatura not in por_asignatura:
+                por_asignatura[r.asignatura] = []
+            por_asignatura[r.asignatura].append({
+                "id": r.id,
+                "periodo": r.periodo,
+                "promedio_notas": r.promedio_notas,
+                "porcentaje_asistencia": r.porcentaje_asistencia,
+                "grupo": r.grupo,
+                "bitacora": r.bitacora,
+            })
+
+        resultado.append({
+            "id": est.id,
+            "nombre": est.nombre_completo,
+            "curso": est.curso.nombre,
+            "notas_por_asignatura": por_asignatura,
+        })
+
+    return jsonify(resultado)
+
+
+@ingesta_bp.route("/api/guardar_nota", methods=["POST"])
+@login_required
+def api_guardar_nota():
+    """Guarda o actualiza una nota de App Ponderado."""
+    data = request.get_json(silent=True) or {}
+    estudiante_id = data.get("estudiante_id")
+    periodo = data.get("periodo")
+    asignatura = data.get("asignatura")
+    promedio = data.get("promedio_notas")
+    asistencia = data.get("porcentaje_asistencia")
+    grupo = data.get("grupo", "Intervenido")
+    bitacora = data.get("bitacora")
+    nota_id = data.get("id")
+
+    if not all([estudiante_id, periodo, asignatura, promedio, asistencia]):
+        return jsonify({"error": "Faltan campos obligatorios"}), 400
+
+    try:
+        eid = int(estudiante_id)
+        nota_val = float(promedio)
+        asist_val = float(asistencia)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Valores numericos invalidos"}), 400
+
+    if nota_id:
+        reg = RegistroAppPonderado.query.get(int(nota_id))
+        if not reg:
+            return jsonify({"error": "Registro no encontrado"}), 404
+        reg.periodo = periodo
+        reg.asignatura = asignatura
+        reg.promedio_notas = nota_val
+        reg.porcentaje_asistencia = asist_val
+        reg.grupo = grupo
+        reg.bitacora = bitacora
+        db.session.commit()
+        return jsonify({"success": True, "id": reg.id, "accion": "actualizado"})
+    else:
+        reg = RegistroAppPonderado(
+            estudiante_id=eid,
+            periodo=periodo,
+            asignatura=asignatura,
+            promedio_notas=nota_val,
+            porcentaje_asistencia=asist_val,
+            grupo=grupo,
+            bitacora=bitacora,
+        )
+        db.session.add(reg)
+        db.session.commit()
+        return jsonify({"success": True, "id": reg.id, "accion": "creado"})
+
+
+@ingesta_bp.route("/api/eliminar_nota/<int:nota_id>", methods=["POST"])
+@login_required
+def api_eliminar_nota(nota_id):
+    """Elimina un registro de nota."""
+    reg = RegistroAppPonderado.query.get(nota_id)
+    if not reg:
+        return jsonify({"error": "Registro no encontrado"}), 404
+    db.session.delete(reg)
+    db.session.commit()
+    return jsonify({"success": True})
+
+
+# --- Mediciones de Indicadores: carga y guardado masivo por período ---
+
+@ingesta_bp.route("/api/mediciones_periodo")
+@login_required
+def api_mediciones_periodo():
+    """Devuelve los estudiantes (filtrados por curso de la acción) con sus
+    mediciones existentes para un período y acción dados (JSON)."""
+    accion_id = request.args.get("accion_id")
+    periodo = request.args.get("periodo")
+    incluir_control = request.args.get("incluir_control", "false").lower() == "true"
+
+    if not accion_id or not periodo:
+        return jsonify({"error": "accion_id y periodo son requeridos"}), 400
+
+    try:
+        aid = int(accion_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "accion_id inválido"}), 400
+
+    # Obtener cursos de la acción
+    accion = AccionPME.query.get(aid)
+    if not accion:
+        return jsonify({"error": "Acción no encontrada"}), 404
+
+    curso_objetivo_id = accion.curso_objetivo_id
+    curso_control_id = accion.curso_control_id
+
+    # Resolver por legacy si es necesario
+    if not curso_objetivo_id and accion.curso_objetivo:
+        curso = Curso.query.filter(
+            Curso.nombre.ilike(f"%{accion.curso_objetivo.strip().split('-')[0].strip()}%")
+        ).first()
+        if curso:
+            curso_objetivo_id = curso.id
+
+    if not curso_control_id and accion.curso_control:
+        curso = Curso.query.filter(
+            Curso.nombre.ilike(f"%{accion.curso_control.strip().split('-')[0].strip()}%")
+        ).first()
+        if curso:
+            curso_control_id = curso.id
+
+    # Cursos permitidos
+    cursos_permitidos = []
+    if curso_objetivo_id:
+        cursos_permitidos.append(curso_objetivo_id)
+    if incluir_control and curso_control_id:
+        cursos_permitidos.append(curso_control_id)
+
+    # Obtener estudiantes filtrados
+    if cursos_permitidos:
+        estudiantes = Estudiante.query.filter(
+            Estudiante.curso_id.in_(cursos_permitidos),
+            Estudiante.activo == True
+        ).order_by(Estudiante.nombre, Estudiante.apellido).all()
+    else:
+        estudiantes = Estudiante.query.filter_by(activo=True).order_by(Estudiante.nombre, Estudiante.apellido).all()
+
+    # Obtener indicadores de la acción
+    defs = DefinicionIndicador.query.filter_by(accion_id=aid, activo=True).all()
+    indicadores = []
+    for d in defs:
+        indicadores.append({
+            "id": d.id,
+            "nombre": d.nombre,
+            "tipo": d.tipo,
+            "descripcion": d.descripcion or "",
+            "unidad_medida": d.unidad_medida or "",
+            "direccion": d.direccion,
+            "linea_base": d.linea_base,
+            "meta": d.meta,
+            "asignatura": d.asignatura or "Transversal",
+        })
+
+    # Obtener mediciones existentes para este período
+    mediciones_existentes = MedicionIndicador.query.filter_by(
+        periodo=periodo
+    ).filter(
+        MedicionIndicador.indicador_def_id.in_([d.id for d in defs])
+    ).all() if defs else []
+
+    # Determinar asignatura principal de los indicadores (para precargar notas)
+    asignatura_principal = None
+    for d in defs:
+        if d.asignatura and d.asignatura != 'Transversal':
+            asignatura_principal = d.asignatura
+            break
+
+    # Mapear mediciones por estudiante e indicador
+    med_map = {}  # {estudiante_id: {indicador_id: {valor, observacion}}}
+    for m in mediciones_existentes:
+        if m.estudiante_id not in med_map:
+            med_map[m.estudiante_id] = {}
+        med_map[m.estudiante_id][m.indicador_def_id] = {
+            "valor": m.valor,
+            "observacion": m.observacion,
+        }
+
+    # Construir resultado
+    estudiantes_data = []
+    for est in estudiantes:
+        est_meds = med_map.get(est.id, {})
+        asistio = len(est_meds) > 0
+
+        # Precargar notas de App Ponderado para esta asignatura y período
+        notas_info = None
+        if asignatura_principal:
+            reg = RegistroAppPonderado.query.filter_by(
+                estudiante_id=est.id,
+                periodo=periodo,
+                asignatura=asignatura_principal,
+            ).order_by(
+                RegistroAppPonderado.fecha_registro.desc(),
+                RegistroAppPonderado.id.desc(),
+            ).first()
+            if reg:
+                notas_info = {
+                    "promedio_notas": reg.promedio_notas,
+                    "porcentaje_asistencia": reg.porcentaje_asistencia,
+                }
+
+        estudiantes_data.append({
+            "id": est.id,
+            "nombre": est.nombre_completo,
+            "curso": est.curso.nombre,
+            "asistio": asistio,
+            "mediciones": est_meds,
+            "notas": notas_info,
+        })
+
+    return jsonify({
+        "indicadores": indicadores,
+        "estudiantes": estudiantes_data,
+    })
+
+
+@ingesta_bp.route("/api/guardar_mediciones", methods=["POST"])
+@login_required
+def api_guardar_mediciones():
+    """Guarda mediciones de indicadores para múltiples estudiantes en un período."""
+    data = request.get_json(silent=True) or {}
+    accion_id = data.get("accion_id")
+    periodo = data.get("periodo")
+    estudiantes_data = data.get("estudiantes", [])
+
+    if not accion_id or not periodo:
+        return jsonify({"error": "accion_id y periodo son requeridos"}), 400
+
+    try:
+        aid = int(accion_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "accion_id inválido"}), 400
+
+    # Obtener indicadores de la acción
+    defs = DefinicionIndicador.query.filter_by(accion_id=aid, activo=True).all()
+    ind_ids = [d.id for d in defs]
+
+    guardados = 0
+    eliminados = 0
+
+    for est_data in estudiantes_data:
+        estudiante_id = est_data.get("estudiante_id")
+        asistio = est_data.get("asistio", False)
+        mediciones = est_data.get("mediciones", [])
+        prom_notas = est_data.get("promedio_notas")
+        porc_asist = est_data.get("porcentaje_asistencia")
+
+        if not estudiante_id:
+            continue
+
+        try:
+            eid = int(estudiante_id)
+        except (TypeError, ValueError):
+            continue
+
+        if asistio:
+            # Guardar/actualizar notas de App Ponderado si se proporcionaron
+            if prom_notas is not None and prom_notas != "" and porc_asist is not None and porc_asist != "":
+                try:
+                    nota_val = float(prom_notas)
+                    asist_val = float(porc_asist)
+                    # Determinar asignatura principal
+                    asignatura_principal = None
+                    for d in defs:
+                        if d.asignatura and d.asignatura != 'Transversal':
+                            asignatura_principal = d.asignatura
+                            break
+                    if not asignatura_principal:
+                        asignatura_principal = "Transversal"
+                    # Buscar registro existente
+                    reg_existente = RegistroAppPonderado.query.filter_by(
+                        estudiante_id=eid,
+                        periodo=periodo,
+                        asignatura=asignatura_principal,
+                    ).first()
+                    if reg_existente:
+                        reg_existente.promedio_notas = nota_val
+                        reg_existente.porcentaje_asistencia = asist_val
+                    else:
+                        nuevo_reg = RegistroAppPonderado(
+                            estudiante_id=eid,
+                            periodo=periodo,
+                            asignatura=asignatura_principal,
+                            promedio_notas=nota_val,
+                            porcentaje_asistencia=asist_val,
+                            grupo="Intervenido",
+                        )
+                        db.session.add(nuevo_reg)
+                except (TypeError, ValueError):
+                    pass
+
+            # Guardar/actualizar mediciones para este estudiante
+            for med in mediciones:
+                ind_id = med.get("indicador_id")
+                valor = med.get("valor")
+                observacion = med.get("observacion")
+
+                if not ind_id or valor is None or valor == "":
+                    continue
+
+                try:
+                    ind_id_int = int(ind_id)
+                    valor_float = float(valor)
+                except (TypeError, ValueError):
+                    continue
+
+                # Buscar medición existente
+                med_existente = MedicionIndicador.query.filter_by(
+                    indicador_def_id=ind_id_int,
+                    estudiante_id=eid,
+                    periodo=periodo,
+                ).first()
+
+                if med_existente:
+                    med_existente.valor = valor_float
+                    med_existente.observacion = observacion if observacion else None
+                else:
+                    nueva = MedicionIndicador(
+                        indicador_def_id=ind_id_int,
+                        estudiante_id=eid,
+                        periodo=periodo,
+                        valor=valor_float,
+                        observacion=observacion if observacion else None,
+                    )
+                    db.session.add(nueva)
+                guardados += 1
+        else:
+            # Eliminar mediciones existentes para este estudiante en este período
+            MedicionIndicador.query.filter(
+                MedicionIndicador.estudiante_id == eid,
+                MedicionIndicador.periodo == periodo,
+                MedicionIndicador.indicador_def_id.in_(ind_ids)
+            ).delete(synchronize_session=False)
+            eliminados += 1
+
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "guardados": guardados,
+        "eliminados": eliminados,
+    })

@@ -184,7 +184,9 @@ def nueva_accion():
             linea_base_valor=float(request.form.get("linea_base_valor")) if request.form.get("linea_base_valor") else None,
             meta_valor=float(request.form.get("meta_valor")) if request.form.get("meta_valor") else None,
             curso_objetivo=request.form.get("curso_objetivo"),
-            curso_control=request.form.get("curso_control")
+            curso_control=request.form.get("curso_control"),
+        curso_objetivo_id=int(request.form.get("curso_objetivo_id")) if request.form.get("curso_objetivo_id") else None,
+        curso_control_id=int(request.form.get("curso_control_id")) if request.form.get("curso_control_id") else None
         )
         db.session.add(nueva)
         db.session.commit()
@@ -259,7 +261,9 @@ def nueva_accion():
         return redirect(url_for("ingesta.index"))
 
     objetivos = ObjetivoPME.query.filter_by(estado="Activo").all()
-    return render_template("acciones/nueva.html", objetivos=objetivos)
+    from app.models.pme import Curso
+    cursos = Curso.query.order_by(Curso.nombre).all()
+    return render_template("acciones/nueva.html", objetivos=objetivos, cursos=cursos)
 
 
 # --- LÓGICA DE EXCEL ---

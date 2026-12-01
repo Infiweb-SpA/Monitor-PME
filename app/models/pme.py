@@ -115,6 +115,22 @@ class AccionPME(db.Model):
     # Curso paralelo que actua como grupo de control para comparar impacto
     curso_control = db.Column(db.String(50), nullable=True)
 
+    # FK a Curso para vincular con registros reales de cursos (nuevo)
+    curso_objetivo_id = db.Column(
+        db.Integer, db.ForeignKey("cursos.id"), nullable=True
+    )
+    curso_control_id = db.Column(
+        db.Integer, db.ForeignKey("cursos.id"), nullable=True
+    )
+
+    # Relaciones con Curso
+    curso_objetivo_rel = db.relationship(
+        "Curso", foreign_keys=[curso_objetivo_id], lazy="joined"
+    )
+    curso_control_rel = db.relationship(
+        "Curso", foreign_keys=[curso_control_id], lazy="joined"
+    )
+
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     # Relaciones
