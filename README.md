@@ -54,7 +54,7 @@ Estructura requerida:
 │   │   └── data_loader.py   # Procesamiento de cargas manuales y CSV
 │   ├── templates/           # Vistas HTML con Jinja2
 │   │   ├── layouts/
-│   │   │   └── base.html    # Sidebar morada (#4F46E5), Header y estructura global
+│   │   │   └── base.html    # Sidebar Lavender Mist (#6E4F7D), Header y estructura global
 │   │   ├── components/      # Parciales (cards, kpis, tables, alerts)
 │   │   ├── auth/
 │   │   ├── dashboard/
@@ -82,7 +82,7 @@ Estructura requerida:
 * Un dataset de 200+ registros mensuales pseudo-reales con notas (1.0 a 7.0), asistencias y ejecuciones de talleres PME para calcular algoritmos reales de IEA y Correlación de Pearson.
 
 
-3. **Fidelidad Estética**: El HTML generado en Jinja2 debe incluir CDN de Tailwind CSS e Íconos (Lucide Icons o FontAwesome) respetando los colores, tarjetas, tipografía y la Sidebar morada fija a la izquierda vista en las imágenes.
+3. **Fidelidad Estética**: El HTML generado en Jinja2 debe incluir CDN de Tailwind CSS e Íconos (Lucide Icons o FontAwesome) respetando los colores, tarjetas, tipografía y la Sidebar Lavender Mist fija a la izquierda vista en las imágenes.
 
 ---
 

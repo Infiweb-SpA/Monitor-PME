@@ -37,7 +37,7 @@
         {% if indicador and indicador.iea is not none %}
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4" title="IEA (Indice de Eficiencia de Accion): Mide que tan eficiente fue la accion considerando el gasto ejecutado, las horas invertidas y el impacto en el rendimiento y asistencia. Escala de 0 a 5. Mayor es mejor.">
             <p class="text-xs text-gray-500 uppercase tracking-wider flex items-center gap-1">IEA <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
-            <p class="text-xl font-bold text-amber-600">{{ indicador.iea }}</p>
+            <p class="text-xl font-bold text-amber-800">{{ indicador.iea }}</p>
         </div>
         {% endif %}
         {% if es_nuevo and indicador and indicador.ipa is not none %}
@@ -55,7 +55,7 @@
         {% if es_nuevo and indicador and indicador.porcentaje_mejora is not none %}
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4" title="Mejoraron: Porcentaje de alumnos que mostraron mejora (delta positivo) en sus resultados respecto a la linea base.">
             <p class="text-xs text-gray-500 uppercase tracking-wider flex items-center gap-1">Mejoraron <i class="fas fa-info-circle text-indigo-500 text-xs cursor-pointer hover:text-indigo-700"></i></p>
-            <p class="text-xl font-bold text-green-600">{{ indicador.porcentaje_mejora }}%</p>
+            <p class="text-xl font-bold text-green-800">{{ indicador.porcentaje_mejora }}%</p>
         </div>
         {% endif %}
         {% if es_nuevo and indicador and indicador.porcentaje_meta_alcanzada is not none %}
@@ -134,7 +134,7 @@
                     <div>
                         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Presupuesto Ejecutado</p>
                         <div class="flex items-center gap-2">
-                            <i class="fas fa-receipt {% if pje > 100 %}text-red-600{% else %}text-green-600{% endif %}"></i>
+                            <i class="fas fa-receipt {% if pje > 100 %}text-red-600{% else %}text-green-800{% endif %}"></i>
                             <span class="text-xl font-bold {% if pje > 100 %}text-red-600{% else %}text-gray-900{% endif %}">
                                 ${{ "{:,.0f}".format(accion.presupuesto_ejecutado) }}
                             </span>
@@ -168,7 +168,7 @@
                 </div>
                 {% if accion.meta_cualitativa %}
                 <div class="mt-6 p-4 bg-amber-50 border border-amber-100 rounded-lg">
-                    <p class="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1">
+                    <p class="text-xs font-semibold text-amber-800 uppercase tracking-wider mb-1">
                         <i class="fas fa-clipboard-check"></i> Justificación de la Inversión
                     </p>
                     <p class="text-sm text-gray-700 leading-relaxed">{{ accion.meta_cualitativa }}</p>
@@ -189,8 +189,8 @@
             <div class="flex flex-col items-center mb-6">
                 <div class="relative w-32 h-32">
                     <svg class="w-32 h-32 transform -rotate-90">
-                        <circle cx="64" cy="64" r="56" stroke="#e5e7eb" stroke-width="8" fill="none"/>
-                        <circle cx="64" cy="64" r="56" stroke="#3b82f6" stroke-width="8" fill="none"
+                        <circle cx="64" cy="64" r="56" stroke="#e9e2e4" stroke-width="8" fill="none"/>
+                        <circle cx="64" cy="64" r="56" stroke="#73798c" stroke-width="8" fill="none"
                                 stroke-dasharray="351.86"
                                 stroke-dashoffset="{{ 351.86 - (351.86 * ((indicador.correlacion_pearson if indicador and indicador.correlacion_pearson is not none else 0)|abs)) }}"
                                 stroke-linecap="round"/>
@@ -206,14 +206,14 @@
                     {% set r = indicador.correlacion_pearson %}
                     {% if es_nuevo %}
                         {% if r > 0.7 %}Se observa una asociación <span class="text-cyan-600 font-semibold">positiva fuerte</span> entre la participación y el progreso.
-                        {% elif r > 0.3 %}Se observa una asociación <span class="text-yellow-600 font-semibold">positiva moderada</span> entre la participación y el progreso.
+                        {% elif r > 0.3 %}Se observa una asociación <span class="text-yellow-800 font-semibold">positiva moderada</span> entre la participación y el progreso.
                         {% elif r < -0.7 %}Se observa una asociación <span class="text-red-600 font-semibold">negativa fuerte</span>: a más horas, menor progreso. Revisar metodología.
                         {% elif r < -0.3 %}Se observa una asociación <span class="text-red-600 font-semibold">negativa moderada</span>: los alumnos con más participación progresaron menos.
                         {% else %}Se observa una asociación <span class="text-gray-500 font-semibold">débil o nula</span> entre la participación y el progreso.
                         {% endif %}
                     {% else %}
                         {% if r > 0.7 %}Existe una correlación <span class="text-cyan-600 font-semibold">fuerte positiva</span>: a mayor asistencia al taller, mayores resultados.
-                        {% elif r > 0.3 %}Existe una correlación <span class="text-yellow-600 font-semibold">moderada positiva</span> entre la asistencia y los resultados.
+                        {% elif r > 0.3 %}Existe una correlación <span class="text-yellow-800 font-semibold">moderada positiva</span> entre la asistencia y los resultados.
                         {% elif r < -0.7 %}Existe una correlación <span class="text-red-600 font-semibold">fuerte negativa</span>: a más horas, peores resultados. Revisar metodología.
                         {% elif r < -0.3 %}Existe una correlación <span class="text-red-600 font-semibold">negativa moderada</span>: los alumnos con más asistencia mejoraron menos.
                         {% else %}Existe una correlación <span class="text-gray-500 font-semibold">débil o nula</span> entre la asistencia y los resultados.
@@ -259,7 +259,7 @@
             {% if historico %}
             <div class="h-72"><canvas id="evolucionChart"></canvas></div>
             {% if historico|length == 1 and historico[0].mes in periodos_semestre %}
-            <div class="mt-4 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-4 py-3 leading-relaxed">
+            <div class="mt-4 text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-4 py-3 leading-relaxed">
                 <i class="fas fa-info-circle mr-1"></i>
                 <strong>Solo hay 1 punto</strong>: el semestre <code>{{ historico[0].mes }}</code> sigue agregado en una sola fila.
                 Pulsa <strong>«Recalcular»</strong> en la cabecera de esta página para desglosarlo en sus meses
@@ -275,7 +275,7 @@
             </div>
             {% endif %}
             {% if historico|length == 1 and historico[0].mes not in periodos_semestre %}
-            <div class="mt-4 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-4 py-3 leading-relaxed">
+            <div class="mt-4 text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-4 py-3 leading-relaxed">
                 <i class="fas fa-info-circle mr-1"></i>
                 <strong>Solo hay 1 período procesado</strong> (<code>{{ historico[0].mes }}</code>).
                 Esta línea dibuja <strong>una fila por cada proceso de F-4</strong>. Para ver la tendencia mes a mes,
@@ -346,7 +346,7 @@
                         <td class="p-3 text-gray-600">{{ def.tipo }}</td>
                         <td class="p-3 text-gray-600">{{ def.unidad_medida or 'N/A' }}</td>
                         <td class="p-3">
-                            {% if def.direccion == 'MAYOR_ES_MEJOR' %}<span class="text-green-600">↑ Mayor es mejor</span>
+                            {% if def.direccion == 'MAYOR_ES_MEJOR' %}<span class="text-green-800">↑ Mayor es mejor</span>
                             {% else %}<span class="text-blue-600">↓ Menor es mejor</span>{% endif %}
                         </td>
                         <td class="p-3 font-semibold">{{ def.linea_base or 'N/A' }}</td>
@@ -417,7 +417,7 @@
                             {% if ind %}
                             <td class="p-3 text-gray-600">{{ ind.linea_base if ind.linea_base is not none else 'N/A' }}</td>
                             <td class="p-3 text-gray-600">{{ ind.valor_actual if ind.valor_actual is not none else 'N/A' }}{% if ind.unidad %} <span class="text-xs text-gray-400">{{ ind.unidad }}</span>{% endif %}</td>
-                            <td class="p-3 font-semibold {% if ind.progreso is none %}text-gray-400{% elif ind.progreso >= 100 %}text-green-600{% elif ind.progreso > 0 %}text-cyan-600{% elif ind.progreso == 0 %}text-gray-500{% else %}text-red-600{% endif %}">
+                            <td class="p-3 font-semibold {% if ind.progreso is none %}text-gray-400{% elif ind.progreso >= 100 %}text-green-800{% elif ind.progreso > 0 %}text-cyan-600{% elif ind.progreso == 0 %}text-gray-500{% else %}text-red-600{% endif %}">
                                 {% if ind.progreso is none %}N/A{% else %}{{ ind.progreso }}%{% endif %}
                             </td>
                             <td class="p-3">
@@ -426,7 +426,7 @@
                                     {% elif ind.estado == 'EN_PROGRESO' %}bg-cyan-100 text-cyan-700
                                     {% elif ind.estado == 'MEJORA_LEVE' %}bg-blue-100 text-blue-700
                                     {% elif ind.estado == 'RETROCESO' %}bg-red-100 text-red-700
-                                    {% elif ind.estado == 'SIN_BRECHA' %}bg-yellow-100 text-yellow-700
+                                    {% elif ind.estado == 'SIN_BRECHA' %}bg-yellow-100 text-yellow-800
                                     {% else %}bg-gray-100 text-gray-600{% endif %}">{{ ind.estado }}</span>
                             </td>
                             {% else %}
@@ -458,7 +458,7 @@
                             <td class="p-3 font-semibold">{{ alumno.horas }}{% if alumno.horas_por_periodo %}<br><span class="text-xs text-gray-400 font-normal">{% for per, hrs in alumno.horas_por_periodo.items() %}{{ per }}: {{ hrs }}h{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}</td>
                             <td class="p-3 text-gray-600">{{ alumno.nota_inicial if alumno.nota_inicial is not none else 'N/A' }}</td>
                             <td class="p-3 text-gray-600">{{ alumno.nota_actual if alumno.nota_actual is not none else 'N/A' }}</td>
-                            <td class="p-3 font-semibold {% if alumno.delta is none %}text-gray-400{% elif alumno.delta > 0 %}text-green-600{% elif alumno.delta < 0 %}text-red-600{% else %}text-gray-500{% endif %}">
+                            <td class="p-3 font-semibold {% if alumno.delta is none %}text-gray-400{% elif alumno.delta > 0 %}text-green-800{% elif alumno.delta < 0 %}text-red-600{% else %}text-gray-500{% endif %}">
                                 {% if alumno.delta is none %}N/A{% elif alumno.delta > 0 %}+{{ alumno.delta }}{% else %}{{ alumno.delta }}{% endif %}
                             </td>
                             <td class="p-3 text-gray-600">{{ alumno.asistencia_actual if alumno.asistencia_actual is not none else 'N/A' }}%</td>
@@ -495,7 +495,7 @@
             </div>
             <div class="p-4 border border-gray-200 rounded-lg">
                 <p class="text-xs text-gray-500 mb-1">Semáforo</p>
-                <p class="text-lg font-bold {% if not indicador %}text-gray-900{% elif indicador.estado_semaforo == 'Verde' %}text-green-600{% elif indicador.estado_semaforo == 'Amarillo' %}text-yellow-600{% else %}text-red-600{% endif %}">
+                <p class="text-lg font-bold {% if not indicador %}text-gray-900{% elif indicador.estado_semaforo == 'Verde' %}text-green-800{% elif indicador.estado_semaforo == 'Amarillo' %}text-yellow-800{% else %}text-red-600{% endif %}">
                     {{ indicador.estado_semaforo if indicador else 'Sin Datos' }}
                 </p>
             </div>
@@ -517,7 +517,7 @@
             {% if indicador.porcentaje_mejora is not none %}
             <div class="p-4 border border-gray-200 rounded-lg">
                 <p class="text-xs text-gray-500 mb-1">% Mejora</p>
-                <p class="text-lg font-bold text-green-600">{{ indicador.porcentaje_mejora }}%</p>
+                <p class="text-lg font-bold text-green-800">{{ indicador.porcentaje_mejora }}%</p>
             </div>
             {% endif %}
             {% if indicador.porcentaje_meta_alcanzada is not none %}
@@ -544,7 +544,16 @@ document.addEventListener("DOMContentLoaded", function() {
 
     // === Defaults globales de Chart.js ===
     Chart.defaults.font.family = "'Inter', system-ui, -apple-system, sans-serif";
-    Chart.defaults.color = '#6b7280';
+    Chart.defaults.color = '#564349';
+    Chart.defaults.borderColor = '#d3c5ca';
+    Chart.defaults.backgroundColor = '#6e4f7d';
+    if (Chart.defaults.plugins && Chart.defaults.plugins.tooltip) {
+        Chart.defaults.plugins.tooltip.backgroundColor = '#3a2c31';
+        Chart.defaults.plugins.tooltip.titleColor = '#f4f1f2';
+        Chart.defaults.plugins.tooltip.bodyColor = '#f4f1f2';
+        Chart.defaults.plugins.tooltip.borderColor = '#564349';
+        Chart.defaults.plugins.tooltip.borderWidth = 1;
+    }
 
     // === Evolución mensual (IPA / Progreso / IEA) ===
     var evolCtx = document.getElementById('evolucionChart');
@@ -556,17 +565,17 @@ document.addEventListener("DOMContentLoaded", function() {
                 datasets: [
                     {
                         label: 'IPA', data: {{ historico|map(attribute='ipa')|list|tojson }},
-                        borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.08)',
+                        borderColor: '#6e4f7d', backgroundColor: 'rgba(110,79,125,0.08)',
                         tension: 0.3, fill: true, spanGaps: true, pointRadius: 4, yAxisID: 'y'
                     },
                     {
                         label: 'Progreso', data: {{ historico|map(attribute='progreso_promedio')|list|tojson }},
-                        borderColor: '#06b6d4', backgroundColor: 'transparent',
+                        borderColor: '#73798c', backgroundColor: 'transparent',
                         tension: 0.3, spanGaps: true, pointRadius: 4, borderDash: [6, 4], yAxisID: 'y'
                     },
                     {
                         label: 'IEA', data: {{ historico|map(attribute='iea')|list|tojson }},
-                        borderColor: '#f59e0b', backgroundColor: 'transparent',
+                        borderColor: '#8fdb24', backgroundColor: 'transparent',
                         tension: 0.3, spanGaps: true, pointRadius: 4, yAxisID: 'y1'
                     }
                 ]
@@ -575,7 +584,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 responsive: true, maintainAspectRatio: false,
                 interaction: { mode: 'index', intersect: false },
                 scales: {
-                    y: { beginAtZero: true, suggestedMax: 100, title: { display: true, text: '%' }, grid: { color: '#f3f4f6' } },
+                    y: { beginAtZero: true, suggestedMax: 100, title: { display: true, text: '%' }, grid: { color: '#e9e2e4' } },
                     y1: { position: 'right', beginAtZero: true, suggestedMax: 5, title: { display: true, text: 'IEA (0-5)' }, grid: { drawOnChartArea: false } },
                     x: { grid: { display: false } }
                 },
@@ -618,8 +627,8 @@ document.addEventListener("DOMContentLoaded", function() {
         data: {
             labels: ['Objetivo Final'],
             datasets: [
-                { label: 'Meta', data: [chartMeta], backgroundColor: '#6366f1', borderColor: '#4f46e5', borderWidth: 1 },
-                { label: 'Proyección', data: [chartProy], backgroundColor: '#e5e7eb', borderColor: '#d1d5db', borderWidth: 1 }
+                { label: 'Meta', data: [chartMeta], backgroundColor: '#a182b0', borderColor: '#6e4f7d', borderWidth: 1 },
+                { label: 'Proyección', data: [chartProy], backgroundColor: '#e9e2e4', borderColor: '#d3c5ca', borderWidth: 1 }
             ]
         },
         options: {
@@ -642,7 +651,7 @@ document.addEventListener("DOMContentLoaded", function() {
             MEJORA_LEVE: 'bg-blue-100 text-blue-700',
             ESTABLE: 'bg-gray-100 text-gray-600',
             RETROCESO: 'bg-red-100 text-red-700',
-            SIN_BRECHA: 'bg-yellow-100 text-yellow-700',
+            SIN_BRECHA: 'bg-yellow-100 text-yellow-800',
             SIN_DATOS: 'bg-gray-100 text-gray-600'
         };
 
@@ -667,7 +676,7 @@ document.addEventListener("DOMContentLoaded", function() {
         var init = getScatterData();
         window.scatterChart = new Chart(scatterCtx, {
             type: 'scatter',
-            data: { datasets: [{ label: 'Alumnos', data: init.datos, backgroundColor: '#4f46e5', pointRadius: 7, pointHoverRadius: 10 }] },
+            data: { datasets: [{ label: 'Alumnos', data: init.datos, backgroundColor: '#6e4f7d', pointRadius: 7, pointHoverRadius: 10 }] },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 scales: {
@@ -712,7 +721,7 @@ document.addEventListener("DOMContentLoaded", function() {
                              (ind.unidad ? ' <span class="text-xs text-gray-400">' + escHtml(ind.unidad) + '</span>' : '') + '</td>';
                     var p = ind.progreso;
                     var cls = (p === null || p === undefined) ? 'text-gray-400'
-                            : (p >= 100 ? 'text-green-600' : (p > 0 ? 'text-cyan-600' : (p === 0 ? 'text-gray-500' : 'text-red-600')));
+                            : (p >= 100 ? 'text-green-800' : (p > 0 ? 'text-cyan-600' : (p === 0 ? 'text-gray-500' : 'text-red-600')));
                     filas += '<td class="p-3 font-semibold ' + cls + '">' + (p === null || p === undefined ? 'N/A' : p + '%') + '</td>';
                     var est = ind.estado || 'SIN_DATOS';
                     filas += '<td class="p-3"><span class="px-2 py-1 text-xs rounded-full font-medium ' +
@@ -739,7 +748,7 @@ document.addEventListener("DOMContentLoaded", function() {
         ];
         new Chart(scatterCtx, {
             type: 'scatter',
-            data: { datasets: [{ label: 'Alumnos', data: alumnosData, backgroundColor: '#4f46e5', pointRadius: 7, pointHoverRadius: 10 }] },
+            data: { datasets: [{ label: 'Alumnos', data: alumnosData, backgroundColor: '#6e4f7d', pointRadius: 7, pointHoverRadius: 10 }] },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 scales: {

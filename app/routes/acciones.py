@@ -20,18 +20,18 @@ ESTADOS_ACCION = ("Planificada", "En Ejecución", "Finalizada", "Cancelada")
 
 # Etiquetas y colores de la gráfica de distribución de alumnos
 _DISTRIB_NUEVO = {
-    "META_ALCANZADA": ("Meta alcanzada", "#22c55e"),
-    "EN_PROGRESO": ("En progreso", "#06b6d4"),
-    "ESTABLE": ("Sin cambio", "#9ca3af"),
-    "RETROCESO": ("Retroceso", "#ef4444"),
-    "SIN_DATOS": ("Sin datos", "#e5e7eb"),
+    "META_ALCANZADA": ("Meta alcanzada", "#66cb34"),
+    "EN_PROGRESO": ("En progreso", "#73798c"),
+    "ESTABLE": ("Sin cambio", "#bca9af"),
+    "RETROCESO": ("Retroceso", "#89629d"),
+    "SIN_DATOS": ("Sin datos", "#bca9af"),
 }
 _DISTRIB_LEGACY = {
-    "Mejora alta": ("Mejora alta", "#22c55e"),
-    "Mejora leve": ("Mejora leve", "#06b6d4"),
-    "Estable": ("Estable", "#9ca3af"),
-    "Retroceso": ("Retroceso", "#ef4444"),
-    "Sin datos": ("Sin datos", "#e5e7eb"),
+    "Mejora alta": ("Mejora alta", "#66cb34"),
+    "Mejora leve": ("Mejora leve", "#73798c"),
+    "Estable": ("Estable", "#bca9af"),
+    "Retroceso": ("Retroceso", "#89629d"),
+    "Sin datos": ("Sin datos", "#bca9af"),
 }
 
 

@@ -5,15 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}EduGest PME{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="{{ url_for('static', filename='tailwind-config.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         .sidebar-link { transition: all 0.2s ease; }
-        .sidebar-link:hover { background-color: rgba(255,255,255,0.15); }
-        .sidebar-link.active { background-color: rgba(255,255,255,0.2); border-left: 3px solid white; }
+        .sidebar-link:hover { background-color: rgba(244,241,242,0.15); }
+        .sidebar-link.active { background-color: rgba(244,241,242,0.2); border-left: 3px solid #f4f1f2; }
     </style>
 </head>
-<body class="bg-gray-50 font-sans text-gray-800">
+<body class="bg-charcoal-blue-50 font-sans text-onyx-900">
     <div class="flex h-screen overflow-hidden">
         <!-- Sidebar -->
         <aside class="w-64 bg-indigo-600 text-white flex flex-col flex-shrink-0">
@@ -21,7 +23,7 @@
                 <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center text-indigo-600 font-bold text-xl">E</div>
                 <div>
                     <h1 class="font-bold text-lg leading-tight">EduGest PME</h1>
-                    <p class="text-xs text-indigo-200">Admin System</p>
+                    <p class="text-xs text-indigo-100">Admin System</p>
                 </div>
             </div>
             <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -44,14 +46,14 @@
             <div class="p-4 border-t border-indigo-500">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 bg-indigo-400 rounded-full flex items-center justify-center text-xs font-bold">AD</div>
+                        <div class="w-8 h-8 bg-indigo-700 rounded-full flex items-center justify-center text-xs font-bold">AD</div>
                         <div class="text-sm">
                             <p class="font-medium">Usuario Admin</p>
-                            <p class="text-xs text-indigo-200">Director</p>
+                            <p class="text-xs text-indigo-100">Director</p>
                         </div>
                     </div>
                     <!-- BOTÓN DE CERRAR SESIÓN -->
-                    <a href="/auth/logout" class="text-indigo-200 hover:text-white transition" title="Cerrar Sesión">
+                    <a href="/auth/logout" class="text-indigo-100 hover:text-white transition" title="Cerrar Sesión">
                         <i class="fas fa-sign-out-alt text-lg"></i>
                     </a>
                 </div>
@@ -59,12 +61,12 @@
         </aside>
 
         <!-- Main Content -->
-        <main class="flex-1 overflow-y-auto bg-gray-50">
+        <main class="flex-1 overflow-y-auto bg-charcoal-blue-50">
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
                     <div class="fixed top-5 right-5 z-50 space-y-3 w-96">
                         {% for category, message in messages %}
-                            <div class="bg-white border-l-4 {% if category == 'error' %}border-red-500 text-red-700{% elif category == 'success' %}border-green-500 text-green-700{% elif category == 'info' %}border-blue-500 text-blue-700{% else %}border-yellow-500 text-yellow-700{% endif %} px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
+                            <div class="bg-white border-l-4 {% if category == 'error' %}border-red-500 text-red-700{% elif category == 'success' %}border-green-500 text-green-700{% elif category == 'info' %}border-blue-500 text-blue-700{% else %}border-yellow-500 text-yellow-800{% endif %} px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
                                 <i class="fas {% if category == 'error' %}fa-times-circle{% elif category == 'success' %}fa-check-circle{% elif category == 'info' %}fa-info-circle{% else %}fa-exclamation-triangle{% endif %}"></i>
                                 <span>{{ message }}</span>
                             </div>

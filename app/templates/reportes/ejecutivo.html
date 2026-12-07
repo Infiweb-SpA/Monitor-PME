@@ -4,42 +4,52 @@
     <meta charset="UTF-8">
     <title>Reporte Ejecutivo PME - {{ establecimiento.nombre if establecimiento else 'EduGest' }}</title>
     <style>
+        :root {
+            --onyx-50: #f4f1f2; --onyx-100: #e9e2e4; --onyx-200: #d3c5ca;
+            --onyx-300: #bca9af; --onyx-500: #906f7a; --onyx-600: #735962;
+            --onyx-700: #564349; --onyx-800: #3a2c31; --onyx-900: #1d1618;
+            --charcoal-blue-50: #f1f2f4;
+            --lavender-mist-50: #f3eff5; --lavender-mist-400: #a182b0;
+            --lavender-mist-600: #6e4f7d; --lavender-mist-800: #37273f;
+            --lime-moss-50: #f4fbe9; --lime-moss-800: #39580e;
+            --green-50: #f0faeb; --green-800: #295115;
+        }
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; color: #1f2937; background: #f3f4f6; }
-        .page { max-width: 800px; margin: 2rem auto; background: white; padding: 48px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        body { font-family: 'Segoe UI', Arial, sans-serif; color: var(--onyx-900); background: var(--charcoal-blue-50); }
+        .page { max-width: 800px; margin: 2rem auto; background: var(--onyx-50); padding: 48px; box-shadow: 0 4px 20px rgba(29,22,24,0.12); }
         .toolbar { position: fixed; top: 16px; right: 16px; display: flex; gap: 8px; z-index: 100; }
         .toolbar button, .toolbar a { padding: 10px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 6px; }
-        .btn-print { background: #4f46e5; color: white; }
-        .btn-back { background: white; color: #374151; border: 1px solid #d1d5db !important; }
-        header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #4f46e5; padding-bottom: 16px; margin-bottom: 24px; }
-        .est-nombre { font-size: 20px; font-weight: 700; color: #111827; }
-        .est-rbd { font-size: 12px; color: #6b7280; margin-top: 2px; }
+        .btn-print { background: var(--lavender-mist-600); color: var(--onyx-50); }
+        .btn-back { background: var(--onyx-50); color: var(--onyx-800); border: 1px solid var(--onyx-200) !important; }
+        header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid var(--lavender-mist-600); padding-bottom: 16px; margin-bottom: 24px; }
+        .est-nombre { font-size: 20px; font-weight: 700; color: var(--onyx-900); }
+        .est-rbd { font-size: 12px; color: var(--onyx-700); margin-top: 2px; }
         .rep-titulo { text-align: right; }
-        .rep-titulo h1 { font-size: 17px; color: #4f46e5; }
-        .rep-titulo p { font-size: 11px; color: #6b7280; margin-top: 2px; }
+        .rep-titulo h1 { font-size: 17px; color: var(--lavender-mist-600); }
+        .rep-titulo p { font-size: 11px; color: var(--onyx-700); margin-top: 2px; }
         .kpis { display: flex; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
-        .kpi { flex: 1; min-width: 120px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; text-align: center; }
+        .kpi { flex: 1; min-width: 120px; border: 1px solid var(--onyx-200); border-radius: 8px; padding: 12px; text-align: center; }
         .kpi .valor { font-size: 18px; font-weight: 700; }
-        .kpi .etiqueta { font-size: 10px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
-        h2.seccion { font-size: 14px; color: #111827; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #e5e7eb; }
+        .kpi .etiqueta { font-size: 10px; color: var(--onyx-700); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+        h2.seccion { font-size: 14px; color: var(--onyx-900); margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--onyx-200); }
         table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-        th { background: #f3f4f6; text-align: left; padding: 7px 8px; border-bottom: 2px solid #d1d5db; font-size: 9.5px; text-transform: uppercase; color: #4b5563; }
-        td { padding: 7px 8px; border-bottom: 1px solid #f3f4f6; }
-        tr:nth-child(even) td { background: #fafafa; }
+        th { background: var(--onyx-100); text-align: left; padding: 7px 8px; border-bottom: 2px solid var(--onyx-200); font-size: 9.5px; text-transform: uppercase; color: var(--onyx-800); }
+        td { padding: 7px 8px; border-bottom: 1px solid var(--onyx-100); }
+        tr:nth-child(even) td { background: var(--onyx-100); }
         .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 9px; font-weight: 700; }
-        .badge-verde { background: #d1fae5; color: #065f46; }
-        .badge-amarillo { background: #fef3c7; color: #92400e; }
-        .badge-rojo { background: #fee2e2; color: #991b1b; }
-        .badge-gris { background: #f3f4f6; color: #6b7280; }
+        .badge-verde { background: var(--green-50); color: var(--green-800); }
+        .badge-amarillo { background: var(--lime-moss-50); color: var(--lime-moss-800); }
+        .badge-rojo { background: var(--lavender-mist-50); color: var(--lavender-mist-800); }
+        .badge-gris { background: var(--onyx-100); color: var(--onyx-700); }
         .num { text-align: right; font-variant-numeric: tabular-nums; }
-        .alerta-item { border-left: 3px solid #ef4444; background: #fef2f2; padding: 8px 12px; margin-bottom: 6px; font-size: 11px; border-radius: 0 6px 6px 0; }
-        .sin-alertas { background: #f0fdf4; color: #166534; padding: 12px; border-radius: 6px; font-size: 12px; text-align: center; }
+        .alerta-item { border-left: 3px solid var(--lavender-mist-600); background: var(--lavender-mist-50); padding: 8px 12px; margin-bottom: 6px; font-size: 11px; border-radius: 0 6px 6px 0; }
+        .sin-alertas { background: var(--green-50); color: var(--green-800); padding: 12px; border-radius: 6px; font-size: 12px; text-align: center; }
         .firmas { display: flex; justify-content: space-around; margin-top: 56px; }
         .firma { text-align: center; width: 240px; }
-        .firma .linea { border-top: 1px solid #374151; margin-bottom: 6px; }
-        .firma p { font-size: 11px; color: #374151; }
-        footer { margin-top: 40px; text-align: center; font-size: 9.5px; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 12px; }
-        @media print { body { background: white; } .toolbar { display: none !important; } .page { box-shadow: none; margin: 0; max-width: 100%; padding: 20px; } table { page-break-inside: auto; } tr { page-break-inside: avoid; } }
+        .firma .linea { border-top: 1px solid var(--onyx-700); margin-bottom: 6px; }
+        .firma p { font-size: 11px; color: var(--onyx-700); }
+        footer { margin-top: 40px; text-align: center; font-size: 9.5px; color: var(--onyx-600); border-top: 1px solid var(--onyx-200); padding-top: 12px; }
+        @media print { body { background: var(--onyx-50); } .toolbar { display: none !important; } .page { box-shadow: none; margin: 0; max-width: 100%; padding: 20px; } table { page-break-inside: auto; } tr { page-break-inside: avoid; } }
         @page { size: A4; margin: 12mm; }
     </style>
 </head>
@@ -80,8 +90,8 @@
                 <div class="etiqueta">IEA Promedio (/5.0)</div>
             </div>
             {% if ipa_promedio is not none %}
-            <div class="kpi" style="border-color: #818cf8;">
-                <div class="valor" style="color: #4f46e5;">{{ ipa_promedio }}%</div>
+            <div class="kpi" style="border-color: #a182b0;">
+                <div class="valor" style="color: #6e4f7d;">{{ ipa_promedio }}%</div>
                 <div class="etiqueta">IPA Promedio</div>
             </div>
             {% endif %}

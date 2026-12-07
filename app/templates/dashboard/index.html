@@ -29,7 +29,7 @@
         </div>
         <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
             <div class="flex justify-between items-start mb-4">
-                <div class="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center text-green-600"><i class="fas fa-check-circle"></i></div>
+                <div class="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center text-green-800"><i class="fas fa-check-circle"></i></div>
                 <span class="text-xs font-medium bg-green-100 text-green-700 px-2 py-1 rounded">Global</span>
             </div>
             <p class="text-sm text-gray-500 mb-1">% Ejecución Presupuestaria</p>
@@ -71,15 +71,15 @@
             <p class="text-xs text-gray-400 mt-1">Hacia metas definidas</p>
         </div>
         <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
-            <div class="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center text-green-600 mb-4"><i class="fas fa-arrow-up"></i></div>
+            <div class="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center text-green-800 mb-4"><i class="fas fa-arrow-up"></i></div>
             <p class="text-sm text-gray-500 mb-1">% Estudiantes Mejoraron</p>
-            <p class="text-2xl font-bold text-green-600">{{ pct_mejora_promedio }}%</p>
+            <p class="text-2xl font-bold text-green-800">{{ pct_mejora_promedio }}%</p>
             <p class="text-xs text-gray-400 mt-1">Promedio entre acciones</p>
         </div>
         <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
-            <div class="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center text-amber-600 mb-4"><i class="fas fa-trophy"></i></div>
+            <div class="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center text-amber-800 mb-4"><i class="fas fa-trophy"></i></div>
             <p class="text-sm text-gray-500 mb-1">% Meta Alcanzada</p>
-            <p class="text-2xl font-bold text-amber-600">{{ pct_meta_promedio }}%</p>
+            <p class="text-2xl font-bold text-amber-800">{{ pct_meta_promedio }}%</p>
             <p class="text-xs text-gray-400 mt-1">Estudiantes que superaron la meta</p>
         </div>
     </div>
@@ -92,13 +92,13 @@
             <div class="flex items-center gap-4">
                 <div class="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center"><i class="fas fa-school text-2xl"></i></div>
                 <div>
-                    <p class="text-sm text-indigo-200 uppercase tracking-wider">Índice de Progreso PME</p>
+                    <p class="text-sm text-indigo-100 uppercase tracking-wider">Índice de Progreso PME</p>
                     <p class="text-4xl font-bold">{{ progreso_pme }}%</p>
                 </div>
             </div>
             <div class="flex-1 max-w-md">
                 <div class="h-3 bg-white/20 rounded-full overflow-hidden"><div class="h-full bg-white rounded-full" style="width: {{ progreso_pme }}%"></div></div>
-                <p class="text-xs text-indigo-200 mt-2">Progreso global del establecimiento hacia sus objetivos PME</p>
+                <p class="text-xs text-indigo-100 mt-2">Progreso global del establecimiento hacia sus objetivos PME</p>
             </div>
         </div>
     </div>
@@ -121,7 +121,7 @@
                     <div class="flex justify-between items-start mb-2">
                         <h4 class="font-medium text-sm text-gray-900">{{ alerta.accion[:40] }}{% if alerta.accion|length > 40 %}...{% endif %}</h4>
                         {% if alerta.estado == 'Rojo' %}<span class="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded font-medium">CRÍTICO</span>
-                        {% else %}<span class="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded font-medium">ALERTA</span>{% endif %}
+                        {% else %}<span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded font-medium">ALERTA</span>{% endif %}
                     </div>
                     <p class="text-xs text-gray-500">IEA: {{ alerta.iea if alerta.iea is not none else 'N/A' }}{% if alerta.ipa is not none %} · IPA: {{ alerta.ipa }}%{% endif %}</p>
                     <p class="text-xs text-gray-500">Proyección: {{ (alerta.proyeccion * 100)|round(1) if alerta.proyeccion is not none else 'N/A' }}%</p>
@@ -147,7 +147,7 @@
                 <div class="flex-1 h-3 bg-gray-100 rounded-full overflow-hidden">
                     <div class="h-full rounded-full {% if dim.progreso is none %}bg-gray-300{% elif dim.progreso >= 80 %}bg-green-500{% elif dim.progreso >= 50 %}bg-yellow-500{% else %}bg-red-500{% endif %}" style="width: {{ dim.progreso or 0 }}%"></div>
                 </div>
-                <span class="w-20 text-right text-sm font-bold {% if dim.progreso is none %}text-gray-400{% elif dim.progreso >= 80 %}text-green-600{% elif dim.progreso >= 50 %}text-yellow-600{% else %}text-red-600{% endif %}">{% if dim.progreso is not none %}{{ dim.progreso }}%{% else %}Sin datos{% endif %}</span>
+                <span class="w-20 text-right text-sm font-bold {% if dim.progreso is none %}text-gray-400{% elif dim.progreso >= 80 %}text-green-800{% elif dim.progreso >= 50 %}text-yellow-800{% else %}text-red-600{% endif %}">{% if dim.progreso is not none %}{{ dim.progreso }}%{% else %}Sin datos{% endif %}</span>
                 <span class="text-xs text-gray-400">{{ dim.count }} acc.</span>
             </div>
             {% endfor %}
@@ -173,7 +173,7 @@
                 <div class="flex-1 h-3 bg-gray-100 rounded-full overflow-hidden">
                     <div class="h-full rounded-full {% if obj.progreso >= 80 %}bg-green-500{% elif obj.progreso >= 50 %}bg-yellow-500{% else %}bg-red-500{% endif %}" style="width: {{ obj.progreso }}%"></div>
                 </div>
-                <span class="w-16 text-right text-sm font-bold {% if obj.progreso >= 80 %}text-green-600{% elif obj.progreso >= 50 %}text-yellow-600{% else %}text-red-600{% endif %}">{{ obj.progreso }}%</span>
+                <span class="w-16 text-right text-sm font-bold {% if obj.progreso >= 80 %}text-green-800{% elif obj.progreso >= 50 %}text-yellow-800{% else %}text-red-600{% endif %}">{{ obj.progreso }}%</span>
                 <span class="text-xs text-gray-400 w-12">{{ obj.count }} acc.</span>
             </div>
             {% endif %}
@@ -204,8 +204,8 @@
                         <td class="py-4"><span class="w-2.5 h-2.5 rounded-full inline-block {% if acc.estado == 'Verde' %}bg-green-500{% elif acc.estado == 'Amarillo' %}bg-yellow-500{% elif acc.estado == 'Rojo' %}bg-red-500{% else %}bg-gray-300{% endif %}"></span> {{ acc.estado }}</td>
                         <td class="py-4 text-gray-900">{{ acc.iea if acc.iea is not none else 'N/A' }}</td>
                         {% if ipas_count > 0 %}
-                        <td class="py-4 font-semibold {% if acc.ipa is none %}text-gray-400{% elif acc.ipa >= 80 %}text-green-600{% elif acc.ipa >= 50 %}text-yellow-600{% else %}text-red-600{% endif %}">{% if acc.ipa is not none %}{{ acc.ipa }}%{% else %}—{% endif %}</td>
-                        <td class="py-4 font-semibold {% if acc.progreso is none %}text-gray-400{% elif acc.progreso >= 80 %}text-green-600{% elif acc.progreso >= 50 %}text-yellow-600{% else %}text-red-600{% endif %}">{% if acc.progreso is not none %}{{ acc.progreso }}%{% else %}—{% endif %}</td>
+                        <td class="py-4 font-semibold {% if acc.ipa is none %}text-gray-400{% elif acc.ipa >= 80 %}text-green-800{% elif acc.ipa >= 50 %}text-yellow-800{% else %}text-red-600{% endif %}">{% if acc.ipa is not none %}{{ acc.ipa }}%{% else %}—{% endif %}</td>
+                        <td class="py-4 font-semibold {% if acc.progreso is none %}text-gray-400{% elif acc.progreso >= 80 %}text-green-800{% elif acc.progreso >= 50 %}text-yellow-800{% else %}text-red-600{% endif %}">{% if acc.progreso is not none %}{{ acc.progreso }}%{% else %}—{% endif %}</td>
                         {% endif %}
                         <td class="py-4 text-gray-900">{% if acc.proyeccion is not none %}{{ (acc.proyeccion * 100)|round(1) }}%{% else %}N/A{% endif %}</td>
                     </tr>
@@ -221,12 +221,22 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
+    Chart.defaults.color = '#564349';
+    Chart.defaults.borderColor = '#d3c5ca';
+    Chart.defaults.backgroundColor = '#6e4f7d';
+    if (Chart.defaults.plugins && Chart.defaults.plugins.tooltip) {
+        Chart.defaults.plugins.tooltip.backgroundColor = '#3a2c31';
+        Chart.defaults.plugins.tooltip.titleColor = '#f4f1f2';
+        Chart.defaults.plugins.tooltip.bodyColor = '#f4f1f2';
+        Chart.defaults.plugins.tooltip.borderColor = '#564349';
+        Chart.defaults.plugins.tooltip.borderWidth = 1;
+    }
     var ctx = document.getElementById('semaforoChart').getContext('2d');
     new Chart(ctx, {
         type: 'doughnut',
         data: {
             labels: ['Verde (Cumple)', 'Amarillo (Riesgo)', 'Rojo (Crítico)', 'Sin Datos'],
-            datasets: [{ data: [{{ grafico_semaforo.Verde }}, {{ grafico_semaforo.Amarillo }}, {{ grafico_semaforo.Rojo }}, {{ grafico_semaforo['Sin Datos'] }}], backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#e5e7eb'], borderWidth: 1 }]
+            datasets: [{ data: [{{ grafico_semaforo.Verde }}, {{ grafico_semaforo.Amarillo }}, {{ grafico_semaforo.Rojo }}, {{ grafico_semaforo['Sin Datos'] }}], backgroundColor: ['#66cb34', '#8fdb24', '#89629d', '#bca9af'], borderWidth: 1 }]
         },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
     });

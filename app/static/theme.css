@@ -1,0 +1,57 @@
+/* Ajustes globales de contraste y formularios para la paleta Onyx / Lavender Mist. */
+
+body {
+    color: #1d1618; /* onyx-900 */
+    background-color: #f1f2f4; /* charcoal-blue-50 */
+}
+
+::placeholder {
+    color: #735962 !important; /* onyx-600 */
+    opacity: 1 !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #735962 !important;
+    opacity: 1 !important;
+}
+
+input,
+select,
+textarea {
+    color-scheme: light;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: #6e4f7d; /* lavender-mist-600 */
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+select,
+textarea {
+    color: #1d1618; /* onyx-900 */
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+    color: #564349 !important; /* onyx-700 */
+    background-color: #e9e2e4 !important; /* onyx-100 */
+    opacity: 1;
+}
+
+/* Foco visible con contraste suficiente, incluso en campos pequeños. */
+.focus\:ring-indigo-500:focus {
+    --tw-ring-color: #6e4f7d !important; /* lavender-mist-600 */
+}
+
+.focus\:border-indigo-500:focus {
+    border-color: #6e4f7d !important; /* lavender-mist-600 */
+}
+
+.focus\:ring-indigo-500:focus-visible,
+.focus\:border-indigo-500:focus-visible {
+    outline: 2px solid #6e4f7d;
+    outline-offset: 1px;
+}

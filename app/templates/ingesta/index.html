@@ -220,7 +220,7 @@ var medIncluirControl = null;
                         <h3 class="text-base font-bold text-gray-900">Indicadores de Evaluación</h3>
                         <p class="text-xs text-gray-500">Opcional: defina indicadores personalizados con dirección y metas propias.</p>
                     </div>
-                    <button type="button" onclick="agregarIndicador()" class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 flex items-center gap-1">
+                    <button type="button" onclick="agregarIndicador()" class="px-3 py-1.5 bg-green-700 text-white rounded-lg text-sm hover:bg-green-800 flex items-center gap-1">
                         <i class="fas fa-plus"></i> Agregar Indicador
                     </button>
                 </div>
@@ -253,7 +253,7 @@ var medIncluirControl = null;
         </div>
         <div class="flex items-center justify-between mb-6">
             <h2 class="text-xl font-bold text-gray-900">Carga de Notas y Asistencia (App Ponderado)</h2>
-            <a href="{{ url_for('ingesta.listado_notas') }}" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 flex items-center gap-2">
+            <a href="{{ url_for('ingesta.listado_notas') }}" class="px-4 py-2 bg-emerald-700 text-white rounded-lg text-sm font-medium hover:bg-emerald-800 flex items-center gap-2">
                 <i class="fas fa-list"></i> Ver listado de notas por período
             </a>
         </div>
@@ -367,7 +367,7 @@ var medIncluirControl = null;
                     <p class="text-sm text-gray-400 italic text-center py-6 border border-dashed border-gray-200 rounded-lg">Seleccione una acción y un período para cargar los estudiantes.</p>
                 </div>
                 <div class="flex justify-end mt-4">
-                    <button type="button" onclick="guardarMediciones()" class="px-6 py-2.5 bg-emerald-600 text-white rounded-lg text-sm hover:bg-emerald-700 flex items-center gap-2">
+                    <button type="button" onclick="guardarMediciones()" class="px-6 py-2.5 bg-emerald-700 text-white rounded-lg text-sm hover:bg-emerald-800 flex items-center gap-2">
                         <i class="fas fa-save"></i> Guardar Mediciones
                     </button>
                 </div>
@@ -446,7 +446,7 @@ var medIncluirControl = null;
                             var v = sel.value;
                             var rango = RANGOS[v];
                             if (rango) {
-                                hint.className = 'text-xs mt-1 leading-relaxed text-amber-700 bg-amber-50 border border-amber-100 rounded px-2 py-1.5';
+                                hint.className = 'text-xs mt-1 leading-relaxed text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1.5';
                                 hint.innerHTML = '<i class="fas fa-info-circle mr-1"></i><strong>Semestre:</strong> las horas de esta carga ' +
                                     'se reparten <strong>en partes iguales</strong> entre los ' + nMeses(rango[0], rango[1]) +
                                     ' meses del rango (' + rango[0] + ' a ' + rango[1] + ') y el sistema genera un punto por mes en la ' +
@@ -996,7 +996,7 @@ var medIncluirControl = null;
                 var estudiantes = data.estudiantes || [];
 
                 if (indicadores.length === 0) {
-                    tablaContainer.innerHTML = '<p class="text-sm text-amber-600 text-center py-4 border border-amber-200 rounded-lg bg-amber-50"><i class="fas fa-exclamation-triangle"></i> Esta acción no tiene indicadores definidos. Use F-1 para agregarlos.</p>';
+                    tablaContainer.innerHTML = '<p class="text-sm text-amber-800 text-center py-4 border border-amber-200 rounded-lg bg-amber-50"><i class="fas fa-exclamation-triangle"></i> Esta acción no tiene indicadores definidos. Use F-1 para agregarlos.</p>';
                     return;
                 }
 
